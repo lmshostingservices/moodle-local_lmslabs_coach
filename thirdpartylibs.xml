@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>fonts/InterVariable.woff2</location>
+    <name>Inter (latin, variable weight)</name>
+    <description>The Inter typeface by Rasmus Andersson, used by the coach pages.</description>
+    <version>4.1</version>
+    <license>OFL</license>
+    <licenseversion>1.1</licenseversion>
+    <repository>https://github.com/rsms/inter</repository>
+  </library>
+</libraries>

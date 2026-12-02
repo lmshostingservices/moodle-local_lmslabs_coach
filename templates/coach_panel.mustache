@@ -1,0 +1,220 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/coach_panel
+
+    The learner's coach page: progress, next step, due dates and the in-Moodle coach.
+
+    Example context (json):
+    {"accent": "#4f46e5", "greeting": "Good morning, Kip", "course": {"fullname": "Landscape Safety Essentials", "id": 2}, "percent": 64, "done": 9, "total": 14, "aiprovider": "Anthropic", "abouturl": "https://moodle.example/local/lmslabs_coach/about.php?courseid=2", "chatavailable": true, "canreport": true, "history": [{"user": "Where was I?", "html": "<p>Question 6 of the Hazard quiz.</p>", "turnid": "abc123"}]}
+}}
+<div class="lmc" {{#accent}}style="--lmc-accent: {{accent}};"{{/accent}} data-region="lmc-panel" data-courseid="{{course.id}}" data-canreport="{{#canreport}}1{{/canreport}}{{^canreport}}0{{/canreport}}">
+    <template data-region="lmc-icon-alert">{{{icons.alert}}}</template>
+<div class="lmc-page">
+    <header class="lmc-hero">
+        <div>
+            <p class="lmc-eyebrow">{{#str}}coach_eyebrow, local_lmslabs_coach{{/str}}</p>
+            <h1 class="lmc-h1">{{greeting}}</h1>
+            <p class="lmc-sub">{{headline.progress}}{{#hasgrade}} · {{headline.standing}}{{/hasgrade}} · {{headline.distance}}</p>
+        </div>
+        <div class="lmc-toolbar">
+            {{#streak}}<span class="lmc-pill is-accent">{{{icons.flame}}} {{#str}}streak_days, local_lmslabs_coach, {{streak}}{{/str}}</span>{{/streak}}
+            <span class="lmc-pill">{{{icons.clock}}} {{#str}}minutes_week, local_lmslabs_coach, {{minutesthisweek}}{{/str}}</span>
+        </div>
+    </header>
+
+    <div class="lmc-grid lmc-grid-main">
+        <div>
+            <section class="lmc-card" aria-labelledby="lmc-progress-h">
+                <div class="lmc-card-head">
+                    <h2 class="lmc-h2" id="lmc-progress-h">{{#str}}card_progress, local_lmslabs_coach{{/str}}</h2>
+                    <a class="lmc-btn lmc-btn-sm" href="{{course.url}}">{{#str}}open_course, local_lmslabs_coach{{/str}}</a>
+                </div>
+                <div class="lmc-progress">
+                    <div class="lmc-ring" role="img" aria-label="{{percent}}%">
+                        <svg width="136" height="136" viewBox="0 0 136 136">
+                            <circle class="track" cx="68" cy="68" r="58" fill="none" stroke-width="12"></circle>
+                            <circle class="value" cx="68" cy="68" r="58" fill="none" stroke-width="12"
+                                stroke-dasharray="{{dasharray}}" stroke-dashoffset="{{dashoffset}}"></circle>
+                        </svg>
+                        <div class="lmc-ring-center"><strong>{{percent}}%</strong><span>{{#str}}complete, local_lmslabs_coach{{/str}}</span></div>
+                    </div>
+                    <div>
+                        <div class="lmc-stats">
+                            <div class="lmc-stat"><div class="lmc-label">{{#str}}stat_activities, local_lmslabs_coach{{/str}}</div>
+                                <div class="lmc-figure">{{done}}<small>/ {{total}}</small></div></div>
+                            <div class="lmc-stat"><div class="lmc-label">{{#str}}stat_grade, local_lmslabs_coach{{/str}}</div>
+                                <div class="lmc-figure">{{#hasgrade}}{{grade}}%{{/hasgrade}}{{^hasgrade}}–{{/hasgrade}}</div></div>
+                            <div class="lmc-stat"><div class="lmc-label">{{#str}}stat_left, local_lmslabs_coach{{/str}}</div>
+                                <div class="lmc-figure lmc-figure-sm">{{distance}}</div></div>
+                        </div>
+                        {{#hasgrade}}{{#haspassmark}}
+                        <div class="lmc-bar {{#below}}is-below{{/below}}" aria-hidden="true">
+                            <span style="width: {{gradewidth}}%"></span>
+                            <i class="marker" style="left: {{passmark}}%"></i>
+                        </div>
+                        <div class="lmc-bar-legend"><span>{{#str}}your_grade, local_lmslabs_coach, {{grade}}{{/str}}</span><span>{{#str}}pass_mark, local_lmslabs_coach, {{passmark}}{{/str}}</span></div>
+                        {{#neededtext}}<p class="lmc-small lmc-muted lmc-mt-8 lmc-mb-0">{{neededtext}}</p>{{/neededtext}}
+                        {{/haspassmark}}{{/hasgrade}}
+                    </div>
+                </div>
+            </section>
+
+            {{#first}}
+            <section class="lmc-card lmc-next" aria-labelledby="lmc-next-h">
+                <div class="lmc-label" id="lmc-next-h">{{#str}}next_step, local_lmslabs_coach{{/str}}</div>
+                <div class="lmc-next-title">{{title}}</div>
+                <p class="lmc-muted lmc-mt-0 lmc-mb-16">{{reason}}{{#minuteslabel}} · {{minuteslabel}}{{/minuteslabel}}</p>
+                {{#url}}<a class="lmc-btn lmc-btn-primary" href="{{url}}">{{#str}}go_now, local_lmslabs_coach{{/str}} →</a>{{/url}}
+            </section>
+            {{/first}}
+            {{^first}}
+            <section class="lmc-card lmc-empty">
+                <div class="lmc-item-icon is-success">{{{icons.check}}}</div>
+                <h2 class="lmc-h2">{{#str}}all_done, local_lmslabs_coach{{/str}}</h2>
+                <p>{{#str}}all_done_desc, local_lmslabs_coach{{/str}}</p>
+            </section>
+            {{/first}}
+
+            {{#learn}}{{> local_lmslabs_coach/learn_card}}{{/learn}}
+
+            {{#hassteps}}
+            <section class="lmc-card" aria-labelledby="lmc-then-h">
+                <h2 class="lmc-h2 lmc-mb-16" id="lmc-then-h">{{#str}}then, local_lmslabs_coach{{/str}}</h2>
+                <ul class="lmc-list">
+                {{#steps}}
+                    <li class="lmc-item">
+                        <span class="lmc-item-icon {{tone}}">{{{icon}}}</span>
+                        <div class="lmc-item-body">
+                            <div class="lmc-item-title">{{#url}}<a href="{{url}}">{{title}}</a>{{/url}}{{^url}}{{title}}{{/url}}</div>
+                            <div class="lmc-item-meta">{{reason}}</div>
+                        </div>
+                        {{#minuteslabel}}<span class="lmc-pill">{{minuteslabel}}</span>{{/minuteslabel}}
+                    </li>
+                {{/steps}}
+                </ul>
+            </section>
+            {{/hassteps}}
+
+            <section class="lmc-card" aria-labelledby="lmc-due-h">
+                <div class="lmc-card-head lmc-mb-8">
+                    <h2 class="lmc-h2" id="lmc-due-h">{{#str}}card_due, local_lmslabs_coach{{/str}}</h2>
+                    <span class="lmc-label">{{#str}}next_14_days, local_lmslabs_coach{{/str}}</span>
+                </div>
+                <div class="lmc-strip" tabindex="0" role="region" aria-labelledby="lmc-due-h">{{#strip}}<div class="lmc-day {{class}}" title="{{title}}"><span class="lmc-day-w">{{weekday}}</span><span class="lmc-day-d">{{date}}</span></div>{{/strip}}</div>
+                {{#hasdue}}
+                <ul class="lmc-list lmc-mt-16">
+                    {{#due}}
+                    <li class="lmc-item">
+                        <div class="lmc-item-body">
+                            <div class="lmc-item-title"><a href="{{url}}">{{name}}</a></div>
+                            <div class="lmc-item-meta">{{when}}</div>
+                        </div>
+                        <span class="lmc-pill {{tone}}">{{label}}</span>
+                    </li>
+                    {{/due}}
+                </ul>
+                {{/hasdue}}
+                {{^hasdue}}<p class="lmc-muted lmc-small lmc-mt-16 lmc-mb-0">{{#str}}nothing_due, local_lmslabs_coach{{/str}}</p>{{/hasdue}}
+            </section>
+        </div>
+
+        <aside>
+            <section class="lmc-card lmc-chat" aria-labelledby="lmc-chat-h">
+                <div class="lmc-chat-head">
+                    <div>
+                        <h2 class="lmc-h2" id="lmc-chat-h">{{#str}}card_coach, local_lmslabs_coach{{/str}} <span class="lmc-pill lmc-ai-badge" title="{{#str}}ai_badge_title, local_lmslabs_coach{{/str}}">{{#str}}ai_badge, local_lmslabs_coach{{/str}}</span></h2>
+                        <div class="lmc-small lmc-muted">{{{icons.shield}}} {{#str}}private_note, local_lmslabs_coach{{/str}}</div>
+                    </div>
+                    {{#chatavailable}}<button type="button" class="lmc-btn lmc-btn-sm" data-action="lmc-reset">{{#str}}new_chat, local_lmslabs_coach{{/str}}</button>{{/chatavailable}}
+                </div>
+                {{#journey}}
+                <nav class="lmc-journey" aria-label="{{#str}}journey_label, local_lmslabs_coach{{/str}}" data-region="lmc-journey">
+                    <ol class="lmc-path" data-region="lmc-path">
+                        {{#steps}}<li class="lmc-path-step{{#done}} is-done{{/done}}{{#current}} is-current{{/current}}" data-step="{{step}}" {{#current}}aria-current="step"{{/current}}><span class="lmc-path-dot" aria-hidden="true"></span><span class="lmc-path-label">{{label}}</span></li>{{/steps}}
+                    </ol>
+                    <div class="lmc-doors">
+                        <button type="button" class="lmc-door" data-action="lmc-view" data-view="progress">{{{progressicon}}}<span>{{#str}}view_progress, local_lmslabs_coach{{/str}}</span></button>
+                        <button type="button" class="lmc-door" data-action="lmc-view" data-view="skills">{{{skillsicon}}}<span>{{#str}}view_skills_short, local_lmslabs_coach{{/str}}</span></button>
+                        <button type="button" class="lmc-door" data-action="lmc-view" data-view="wrapup">{{{wrapupicon}}}<span>{{#str}}view_wrapup, local_lmslabs_coach{{/str}}</span></button>
+                    </div>
+                </nav>
+                {{/journey}}
+                {{#chatavailable}}
+                <p class="lmc-ai-note" data-region="lmc-ai-note">{{#str}}ai_chat_notice, local_lmslabs_coach, {{aiprovider}}{{/str}} <a href="{{abouturl}}">{{#str}}ai_about_link, local_lmslabs_coach{{/str}}</a></p>
+                {{/chatavailable}}
+                {{#chatavailable}}
+                {{#learn}}
+                <div class="lmc-modes" role="radiogroup" aria-label="{{#str}}ls_mode, local_lmslabs_coach{{/str}}" data-region="lmc-modes">
+                    {{#modes}}<button type="button" class="lmc-mode" role="radio" aria-checked="{{#selected}}true{{/selected}}{{^selected}}false{{/selected}}" tabindex="{{#selected}}0{{/selected}}{{^selected}}-1{{/selected}}" data-action="lmc-mode" data-mode="{{mode}}" data-start="{{start}}" data-title="{{title}}" data-summary="{{summary}}" title="{{title}}: {{summary}}">{{{icon}}}<span>{{short}}</span></button>{{/modes}}
+                </div>
+                <div class="lmc-mode-hint" data-region="lmc-mode-hint" {{#currentiscoach}}hidden{{/currentiscoach}}>
+                    <strong data-region="lmc-mode-title">{{current.title}}</strong><span data-region="lmc-mode-summary">{{current.summary}}</span>
+                </div>
+                {{/learn}}
+                <div class="lmc-chat-log" data-region="lmc-log" aria-live="polite">
+                    <div class="lmc-msg lmc-msg-coach">{{hello}}</div>
+                    {{{starthtml}}}
+                    {{#history}}<div class="lmc-msg lmc-msg-user">{{user}}</div><div class="lmc-msg lmc-msg-coach" data-ai-generated="true">{{{html}}}</div>
+                    <div class="lmc-msg-meta"><span>{{#str}}ai_reply_label, local_lmslabs_coach{{/str}}</span>{{#reported}}<span class="lmc-report-done">{{#str}}report_done_label, local_lmslabs_coach{{/str}}</span>{{/reported}}{{^reported}}{{#canreport}}{{#turnid}}<button type="button" class="lmc-link-btn" data-action="lmc-report" data-turnid="{{turnid}}">{{{icons.alert}}} {{#str}}report_button, local_lmslabs_coach{{/str}}</button>{{/turnid}}{{/canreport}}{{/reported}}</div>{{{cardhtml}}}{{/history}}
+                </div>
+                <div class="lmc-view-wrap" data-region="lmc-view" hidden>
+                </div>
+                <div class="lmc-suggestions" data-region="lmc-suggestions" {{#hashistory}}hidden{{/hashistory}}{{#starthtml}}hidden{{/starthtml}}>
+                    {{#learn}}
+                    <div class="lmc-label lmc-ls-tiles-label">{{#str}}ls_howlearn, local_lmslabs_coach{{/str}}</div>
+                    <div class="lmc-ls-tiles">
+                        {{#tiles}}<button type="button" class="lmc-ls-tile" data-action="lmc-mode" data-mode="{{mode}}" data-start="{{start}}" data-title="{{title}}" data-summary="{{summary}}"><span class="lmc-ls-tile-icon" aria-hidden="true">{{{iconlg}}}</span><span class="lmc-ls-tile-text"><strong>{{title}}</strong><span>{{summary}}</span></span></button>{{/tiles}}
+                    </div>
+                    {{/learn}}
+                    {{#suggestions}}<button type="button" class="lmc-chip" data-action="lmc-suggest">{{text}}</button>{{/suggestions}}
+                </div>
+                <form class="lmc-chat-form" data-region="lmc-form">
+                    <label class="lmc-visually-hidden" for="lmc-input">{{#str}}message, local_lmslabs_coach{{/str}}</label>
+                    <textarea id="lmc-input" rows="1" placeholder="{{#str}}message_placeholder, local_lmslabs_coach{{/str}}" data-placeholder-choices="{{#str}}message_placeholder_choices, local_lmslabs_coach{{/str}}"></textarea>
+                    <button type="submit" class="lmc-btn lmc-btn-primary" aria-label="{{#str}}send, local_lmslabs_coach{{/str}}">{{{icons.send}}}</button>
+                </form>
+                {{/chatavailable}}
+                {{^chatavailable}}
+                {{#aipaused}}
+                <div class="lmc-empty lmc-flex-1">
+                    <div class="lmc-item-icon is-warning">{{{icons.shield}}}</div>
+                    <h3 class="lmc-h2">{{#str}}ai_paused_title, local_lmslabs_coach{{/str}}</h3>
+                    <p>{{#str}}ai_paused_desc, local_lmslabs_coach{{/str}}</p>
+                </div>
+                {{/aipaused}}
+                {{^aipaused}}
+                <div class="lmc-empty lmc-flex-1">
+                    <div class="lmc-item-icon">{{{icons.zap}}}</div>
+                    <h3 class="lmc-h2">{{#str}}coach_in_claude, local_lmslabs_coach{{/str}}</h3>
+                    <p>{{#str}}coach_in_claude_desc, local_lmslabs_coach{{/str}}</p>
+                    {{#ownaiurl}}<a class="lmc-btn lmc-btn-primary" href="{{ownaiurl}}">{{#str}}ownai_cta, local_lmslabs_coach{{/str}}</a>{{/ownaiurl}}
+                </div>
+                {{/aipaused}}
+                {{/chatavailable}}
+            </section>
+        </aside>
+    </div>
+</div>
+</div>
+{{#js}}
+{{#chatavailable}}
+require(['local_lmslabs_coach/coach_panel'], function(panel) {
+    panel.init({{course.id}});
+});
+{{/chatavailable}}
+{{/js}}

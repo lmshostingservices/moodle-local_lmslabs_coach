@@ -1,0 +1,62 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/practice_card
+
+    Practice on answer cards: fresh questions the coach wrote, one at a time. The learner taps an answer and sees
+    straight away whether it was right and why. Practice only, never graded; only the score goes back to the coach.
+
+    Example context (json):
+    {"topic": "Fire classes", "total": 1, "icons": {"dumbbell": "", "check": "", "x": "", "arrow": ""},
+     "questions": [{"n": 1, "first": true, "counter": "Question 1 of 1", "question": "Which class is cooking oil?",
+        "why": "Class F covers cooking oils and fats.",
+        "options": [{"index": 0, "letter": "A", "text": "Class B", "right": false},
+                    {"index": 1, "letter": "B", "text": "Class F", "right": true}]}]}
+}}
+<div class="lmc-practice" data-region="lmc-practice" data-total="{{total}}">
+    <div class="lmc-practice-head">
+        <span class="lmc-practice-badge" aria-hidden="true">{{{icons.dumbbell}}}</span>
+        <div class="lmc-practice-title">
+            <strong>{{#topic}}{{.}}{{/topic}}{{^topic}}{{#str}}practice_title, local_lmslabs_coach{{/str}}{{/topic}}</strong>
+            <span>{{#str}}practice_notgraded, local_lmslabs_coach{{/str}}</span>
+        </div>
+    </div>
+    {{#questions}}
+    <fieldset class="lmc-practice-q" data-region="lmc-practice-q" data-n="{{n}}" {{^first}}hidden{{/first}}>
+        <legend class="lmc-practice-counter">{{counter}}</legend>
+        <p class="lmc-practice-question">{{question}}</p>
+        <div class="lmc-practice-options">
+            {{#options}}
+            <button type="button" class="lmc-answer" data-action="lmc-answer" data-right="{{#right}}1{{/right}}{{^right}}0{{/right}}">
+                <span class="lmc-answer-letter" aria-hidden="true">{{letter}}</span>
+                <span class="lmc-answer-text">{{text}}</span>
+                <span class="lmc-answer-mark is-right" aria-hidden="true">{{{icons.check}}}</span>
+                <span class="lmc-answer-mark is-wrong" aria-hidden="true">{{{icons.x}}}</span>
+            </button>
+            {{/options}}
+        </div>
+        <div class="lmc-practice-why" data-region="lmc-practice-why" role="status" hidden>
+            <strong data-region="lmc-practice-verdict"></strong>
+            {{#why}}<span>{{why}}</span>{{/why}}
+        </div>
+    </fieldset>
+    {{/questions}}
+    <div class="lmc-practice-foot">
+        <button type="button" class="lmc-btn lmc-btn-primary lmc-btn-sm" data-action="lmc-practice-next" hidden>{{#str}}practice_next, local_lmslabs_coach{{/str}} {{{icons.arrow}}}</button>
+        <button type="button" class="lmc-btn lmc-btn-primary lmc-btn-sm" data-action="lmc-practice-done" hidden>{{#str}}practice_done, local_lmslabs_coach{{/str}}</button>
+    </div>
+</div>

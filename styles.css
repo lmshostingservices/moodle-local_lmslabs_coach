@@ -1,0 +1,3575 @@
+/*
+ * LMS Labs Completion Coach.
+ *
+ * Built on the Moodle design system (MDS, @moodlehq/design-system). Every lmc-* token reads the matching
+ * --mds-* token that Boost defines on Moodle 5.2 and later, and falls back to the MDS 5.3 light value on
+ * Moodle 4.1 to 5.1 and on themes without the tokens. lmc-* components follow the MDS component specs
+ * (Button, Badge, Dropdown, Switch, Select), so the coach looks native on every supported Moodle, with a
+ * premium finish: one accent, quiet status colours, 8px grid, hairline borders.
+ */
+@font-face {
+    font-family: "LMC Inter";
+    src: url([[font:local_lmslabs_coach|InterVariable.woff2]]) format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+.lmc {
+    /* Accent: the theme's brand colour (Bootstrap primary, which Boost sets from its brand colour setting; MDS primary
+       where a theme has none), unless the coach's own accent setting overrides it inline. */
+    --lmc-accent: var(--bs-primary, var(--primary, var(--mds-bg-interactive-primary-default, #0f6cbf)));
+    --lmc-accent-soft: color-mix(in srgb, var(--lmc-accent) 10%, transparent);
+    --lmc-accent-ink: var(--lmc-accent);
+    --lmc-accent-hover: color-mix(in srgb, var(--lmc-accent) 84%, #000);
+    /* Surfaces, text and borders: MDS semantic tokens. */
+    --lmc-bg: var(--mds-bg-surface-subtle, #f8f9fa);
+    --lmc-surface: var(--mds-bg-surface-default, #fff);
+    --lmc-surface-2: var(--mds-bg-surface-subtle, #f8f9fa);
+    --lmc-track: var(--mds-bg-surface-strong, #e9ecef);
+    --lmc-border: var(--mds-border-subtle, #e9ecef);
+    --lmc-border-strong: var(--mds-border-default, #dee2e6);
+    --lmc-control-border: var(--mds-border-interactive-secondary-default, #ced4da);
+    --lmc-control-border-hover: var(--mds-border-interactive-secondary-hover, #6a737b);
+    --lmc-text: var(--mds-text-default, #1d2125);
+    --lmc-subtle: var(--mds-text-subtle, #495057);
+    --lmc-muted: var(--mds-text-muted, #6a737b);
+    --lmc-faint: var(--mds-color-gray-500, #8f959e);
+    /* Feedback: MDS "subtle" badge triplets (background, text, border) plus a solid colour for fills. */
+    --lmc-success: var(--mds-bg-feedback-success-default, #357a32);
+    --lmc-success-soft: var(--mds-bg-feedback-success-light, #ebf2ea);
+    --lmc-success-ink: var(--mds-color-green-600, #2a6228);
+    --lmc-success-line: var(--mds-border-feedback-success, #aecaad);
+    --lmc-warning: var(--mds-color-yellow-600, #c08a3e);
+    --lmc-warning-soft: var(--mds-bg-feedback-warning-light, #fdf7ed);
+    --lmc-warning-ink: var(--mds-text-feedback-warning, #60451f);
+    --lmc-warning-line: var(--mds-border-feedback-warning, #f9deb8);
+    --lmc-danger: var(--mds-text-danger, #ca3120);
+    --lmc-danger-soft: var(--mds-bg-feedback-danger-light, #faeae9);
+    --lmc-danger-ink: var(--mds-color-red-600, #a2271a);
+    --lmc-danger-line: var(--mds-border-feedback-danger, #eaada6);
+    --lmc-info: var(--mds-bg-feedback-info-default, #006778);
+    --lmc-info-soft: var(--mds-bg-feedback-info-light, #e5f2f4);
+    --lmc-info-ink: var(--mds-color-cyan-600, #006778);
+    --lmc-info-line: var(--mds-border-feedback-info, #99cdd5);
+    /* Shape, focus and elevation. */
+    --lmc-radius: var(--mds-border-radius-lg, .75rem);
+    --lmc-radius-md: var(--mds-border-radius-md, .5rem);
+    --lmc-radius-sm: var(--mds-border-radius-sm, .375rem);
+    --lmc-radius-xs: var(--mds-border-radius-xs, .25rem);
+    --lmc-radius-pill: var(--mds-border-radius-pill, 50rem);
+    --lmc-stroke: var(--mds-stroke-weight-sm, .0625rem);
+    --lmc-focus: var(--mds-focus-default, var(--lmc-accent));
+    --lmc-focus-width: var(--mds-stroke-weight-md, .125rem);
+    --lmc-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px rgba(0, 0, 0, .04);
+    --lmc-shadow-pop: 0 var(--mds-offset-sm, .125rem) var(--mds-blur-md, 1rem) var(--mds-color-sm, rgba(0, 0, 0, .08));
+    /* Premium finish: soft focus halo next to the MDS 2px ring, crisp control shadow, large menu shadow, one easing. */
+    --lmc-ring: 0 0 0 3px color-mix(in srgb, var(--lmc-focus) 22%, transparent);
+    --lmc-ring-danger: 0 0 0 3px color-mix(in srgb, var(--lmc-danger) 20%, transparent);
+    --lmc-shadow-xs: 0 1px 2px rgba(16, 24, 40, .06);
+    --lmc-shadow-menu: 0 12px 24px -6px rgba(16, 24, 40, .14), 0 4px 8px -4px rgba(16, 24, 40, .06);
+    --lmc-highlight: inset 0 1px 0 rgba(255, 255, 255, .14);
+    --lmc-ease: cubic-bezier(.2, 0, 0, 1);
+    /* Type: always the site's font. Bootstrap 5 themes (Moodle 5.x, Noto Sans on 5.3 Boost) set --bs-font-sans-serif,
+       Bootstrap 4 themes (Moodle 4.x) set --font-family-sans-serif; Inter only where a theme sets neither. */
+    font-family: var(--bs-font-sans-serif, var(--font-family-sans-serif, "LMC Inter", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif));
+    color: var(--lmc-text);
+    line-height: 1.5;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+}
+[data-bs-theme="dark"] .lmc,
+.lmc[data-theme="dark"] {
+    --lmc-bg: #0f1215;
+    --lmc-surface: #171b1f;
+    --lmc-surface-2: #1f252b;
+    --lmc-track: #2a3138;
+    --lmc-border: #2a3138;
+    --lmc-border-strong: #343c44;
+    --lmc-control-border: #495057;
+    --lmc-control-border-hover: #8f959e;
+    --lmc-text: #f1f3f5;
+    --lmc-subtle: #ced4da;
+    --lmc-muted: #a1a8b0;
+    --lmc-faint: #6a737b;
+    --lmc-success: #6fbf6b;
+    --lmc-success-soft: rgba(111, 191, 107, .12);
+    --lmc-success-ink: #8fd18b;
+    --lmc-success-line: rgba(111, 191, 107, .35);
+    --lmc-warning: #f0ad4e;
+    --lmc-warning-soft: rgba(240, 173, 78, .12);
+    --lmc-warning-ink: #f5c27a;
+    --lmc-warning-line: rgba(240, 173, 78, .35);
+    --lmc-danger: #f07a6c;
+    --lmc-danger-soft: rgba(240, 122, 108, .12);
+    --lmc-danger-ink: #f5998e;
+    --lmc-danger-line: rgba(240, 122, 108, .35);
+    --lmc-info: #4fb3c4;
+    --lmc-info-soft: rgba(79, 179, 196, .12);
+    --lmc-info-ink: #7ccbd8;
+    --lmc-info-line: rgba(79, 179, 196, .35);
+    --lmc-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+    --lmc-shadow-pop: 0 8px 24px rgba(0, 0, 0, .45);
+    --lmc-accent-ink: color-mix(in srgb, var(--lmc-accent) 50%, #fff);
+    --lmc-accent-soft: color-mix(in srgb, var(--lmc-accent) 22%, transparent);
+    --lmc-focus: color-mix(in srgb, var(--lmc-accent) 50%, #fff);
+    --lmc-ring: 0 0 0 3px color-mix(in srgb, var(--lmc-focus) 30%, transparent);
+    --lmc-shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
+    --lmc-shadow-menu: 0 16px 32px -8px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .05);
+    --lmc-highlight: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+/* "Follow the device" appearance (site setting): dark when the learner's system is dark. */
+@media (prefers-color-scheme: dark) {
+    body.lmc-follow-device .lmc {
+        --lmc-bg: #0f1215;
+        --lmc-surface: #171b1f;
+        --lmc-surface-2: #1f252b;
+        --lmc-track: #2a3138;
+        --lmc-border: #2a3138;
+        --lmc-border-strong: #343c44;
+        --lmc-control-border: #495057;
+        --lmc-control-border-hover: #8f959e;
+        --lmc-text: #f1f3f5;
+        --lmc-subtle: #ced4da;
+        --lmc-muted: #a1a8b0;
+        --lmc-faint: #6a737b;
+        --lmc-success: #6fbf6b;
+        --lmc-success-soft: rgba(111, 191, 107, .12);
+        --lmc-success-ink: #8fd18b;
+        --lmc-success-line: rgba(111, 191, 107, .35);
+        --lmc-warning: #f0ad4e;
+        --lmc-warning-soft: rgba(240, 173, 78, .12);
+        --lmc-warning-ink: #f5c27a;
+        --lmc-warning-line: rgba(240, 173, 78, .35);
+        --lmc-danger: #f07a6c;
+        --lmc-danger-soft: rgba(240, 122, 108, .12);
+        --lmc-danger-ink: #f5998e;
+        --lmc-danger-line: rgba(240, 122, 108, .35);
+        --lmc-info: #4fb3c4;
+        --lmc-info-soft: rgba(79, 179, 196, .12);
+        --lmc-info-ink: #7ccbd8;
+        --lmc-info-line: rgba(79, 179, 196, .35);
+        --lmc-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+        --lmc-shadow-pop: 0 8px 24px rgba(0, 0, 0, .45);
+        --lmc-accent-ink: color-mix(in srgb, var(--lmc-accent) 50%, #fff);
+        --lmc-accent-soft: color-mix(in srgb, var(--lmc-accent) 22%, transparent);
+        --lmc-focus: color-mix(in srgb, var(--lmc-accent) 50%, #fff);
+        --lmc-ring: 0 0 0 3px color-mix(in srgb, var(--lmc-focus) 30%, transparent);
+        --lmc-shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
+        --lmc-shadow-menu: 0 16px 32px -8px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .05);
+        --lmc-highlight: inset 0 1px 0 rgba(255, 255, 255, .08);
+        /* The rest of the Moodle page stays light, so the coach paints its own dark surface. */
+        background: var(--lmc-bg);
+        color: var(--lmc-text);
+        border-radius: var(--mds-border-radius-xl, 1rem);
+        padding: 8px 24px 24px;
+    }
+}
+.lmc *,
+.lmc *::before,
+.lmc *::after {
+    box-sizing: border-box;
+}
+.lmc a {
+    color: inherit;
+}
+.lmc-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 8px 0 64px;
+}
+.lmc-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 8px 0 32px;
+    flex-wrap: wrap;
+}
+.lmc-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--lmc-accent-ink);
+    margin: 0 0 8px;
+}
+.lmc-h1 {
+    font-size: 32px;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    margin: 0;
+}
+.lmc-h2 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    margin: 0;
+}
+.lmc-sub {
+    color: var(--lmc-muted);
+    margin: 8px 0 0;
+    max-width: 60ch;
+}
+.lmc-grid {
+    display: grid;
+    gap: 16px;
+}
+.lmc-grid > *,
+.lmc-card {
+    min-width: 0;
+}
+.lmc-grid-main {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    align-items: start;
+}
+.lmc-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.lmc-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+    .lmc-grid-main,
+    .lmc-grid-3 {
+        grid-template-columns: 1fr;
+    }
+    .lmc-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lmc-h1 {
+        font-size: 26px;
+    }
+}
+.lmc-card {
+    background: var(--lmc-surface);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    border-radius: var(--lmc-radius);
+    box-shadow: var(--lmc-shadow);
+    padding: 24px;
+}
+.lmc-card + .lmc-card {
+    margin-top: 16px;
+}
+.lmc-grid > .lmc-card + .lmc-card,
+.lmc-ownai-apps > .lmc-card + .lmc-card {
+    margin-top: 0;
+}
+.lmc-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+.lmc-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--lmc-muted);
+}
+.lmc-figure {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+.lmc-figure small {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--lmc-muted);
+    letter-spacing: 0;
+    margin-left: 4px;
+}
+.lmc-muted {
+    color: var(--lmc-muted);
+}
+.lmc-small {
+    font-size: 14px;
+}
+
+/*
+ * Icons: Font Awesome through Moodle's icon system (core renders <i class="icon fa ...">). MDS sizes sm 12, md 16,
+ * lg 20, xl 24; the icon takes the text colour and never Moodle's default trailing margin.
+ */
+.lmc .lmc-icon.icon {
+    margin: 0;
+    padding: 0;
+    width: auto;
+    height: auto;
+    line-height: 1;
+    font-size: 16px;
+    color: inherit;
+    vertical-align: -.125em;
+    flex: none;
+}
+.lmc .lmc-icon.fa-fw {
+    width: 1.25em;
+    text-align: center;
+}
+.lmc .lmc-icon-sm.icon {
+    font-size: 12px;
+}
+.lmc .lmc-icon-md.icon {
+    font-size: 16px;
+}
+.lmc .lmc-icon-lg.icon {
+    font-size: 20px;
+}
+.lmc .lmc-icon-xl.icon {
+    font-size: 24px;
+}
+
+/* Progress card */
+.lmc-progress {
+    display: grid;
+    grid-template-columns: 136px 1fr;
+    gap: 24px;
+    align-items: center;
+}
+
+@media (max-width: 560px) {
+    .lmc-progress {
+        grid-template-columns: 1fr;
+    }
+}
+.lmc-ring {
+    position: relative;
+    width: 136px;
+    height: 136px;
+}
+.lmc-ring svg {
+    transform: rotate(-90deg);
+}
+.lmc-ring .track {
+    stroke: var(--lmc-track);
+}
+.lmc-ring .value {
+    stroke: var(--lmc-accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 250ms ease-out;
+}
+.lmc-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.lmc-ring-center strong {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+}
+.lmc-ring-center span {
+    font-size: 12px;
+    color: var(--lmc-muted);
+}
+.lmc-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+.lmc-stat .lmc-figure {
+    font-size: 22px;
+    margin-top: 4px;
+}
+/* MDS Progress bar: pill track, accent fill, warning when below the pass mark. */
+.lmc-bar {
+    position: relative;
+    height: 8px;
+    border-radius: var(--lmc-radius-pill);
+    background: var(--lmc-track);
+    margin-top: 16px;
+}
+.lmc-bar > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: var(--lmc-radius-pill);
+    background: var(--lmc-accent);
+}
+.lmc-bar.is-below > span {
+    background: var(--lmc-warning);
+}
+.lmc-bar .marker {
+    position: absolute;
+    top: -6px;
+    width: 2px;
+    height: 20px;
+    background: var(--lmc-text);
+    border-radius: 2px;
+}
+.lmc-bar-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--lmc-muted);
+    margin-top: 8px;
+}
+
+/* Lists */
+.lmc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.lmc-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 0;
+    border-top: var(--lmc-stroke) solid var(--lmc-border);
+}
+.lmc-item:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+.lmc-item-icon {
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: var(--lmc-radius-md);
+    display: grid;
+    place-items: center;
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc-item-icon.is-warning {
+    background: var(--lmc-warning-soft);
+    color: var(--lmc-warning-ink);
+}
+.lmc-item-icon.is-danger {
+    background: var(--lmc-danger-soft);
+    color: var(--lmc-danger-ink);
+}
+.lmc-item-icon.is-success {
+    background: var(--lmc-success-soft);
+    color: var(--lmc-success-ink);
+}
+.lmc-item-body {
+    flex: 1;
+    min-width: 0;
+}
+.lmc-item-title {
+    font-weight: 600;
+    font-size: 16px;
+}
+.lmc-item-meta {
+    font-size: 14px;
+    color: var(--lmc-muted);
+    margin-top: 2px;
+}
+
+/*
+ * MDS Badge, subtle + pill (the MDS choice for dense lists and tables). Variants: primary (is-accent or
+ * is-primary), secondary (no modifier), success, warning, danger, info. Labels stay 1 to 2 words, never wrap;
+ * an icon is optional, one at most, the same colour as the label and never the only carrier of meaning.
+ */
+.lmc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--mds-spacing-xxs, .25rem);
+    padding: 1px var(--mds-spacing-xs, .5rem);
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    border-radius: var(--lmc-radius-pill);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    background: var(--lmc-surface-2);
+    color: var(--lmc-subtle);
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.lmc-pill .lmc-icon {
+    font-size: 12px;
+}
+.lmc-pill.is-accent,
+.lmc-pill.is-primary {
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+    border-color: color-mix(in srgb, var(--lmc-accent) 30%, transparent);
+}
+.lmc-pill.is-success {
+    background: var(--lmc-success-soft);
+    color: var(--lmc-success-ink);
+    border-color: var(--lmc-success-line);
+}
+.lmc-pill.is-warning {
+    background: var(--lmc-warning-soft);
+    color: var(--lmc-warning-ink);
+    border-color: var(--lmc-warning-line);
+}
+.lmc-pill.is-danger {
+    background: var(--lmc-danger-soft);
+    color: var(--lmc-danger-ink);
+    border-color: var(--lmc-danger-line);
+}
+.lmc-pill.is-info {
+    background: var(--lmc-info-soft);
+    color: var(--lmc-info-ink);
+    border-color: var(--lmc-info-line);
+}
+
+/*
+ * MDS Button. .lmc-btn is outline-secondary (the MDS default trigger appearance), .lmc-btn-primary is primary,
+ * .lmc-btn-ghost is ghost, .lmc-btn-danger is outline-danger. Sizes md (40px) and sm (32px). One primary per view.
+ */
+.lmc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--mds-spacing-xs, .5rem);
+    min-height: 40px;
+    padding: 0 var(--mds-spacing-sm, .75rem);
+    border-radius: var(--lmc-radius-md);
+    font: inherit;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 1.2;
+    border: var(--lmc-stroke) solid var(--lmc-control-border);
+    background: var(--lmc-surface);
+    color: var(--lmc-subtle);
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background-color 150ms var(--lmc-ease),
+        border-color 150ms var(--lmc-ease),
+        color 150ms var(--lmc-ease),
+        box-shadow 150ms var(--lmc-ease),
+        transform 150ms var(--lmc-ease);
+    box-shadow: var(--lmc-shadow-xs);
+}
+.lmc-btn:hover {
+    border-color: var(--lmc-control-border-hover);
+    background: var(--lmc-surface-2);
+    color: var(--lmc-text);
+    text-decoration: none;
+}
+.lmc-btn:active,
+.lmc-btn[aria-expanded="true"] {
+    border-color: var(--lmc-subtle);
+    background: var(--lmc-track);
+}
+.lmc .lmc-btn-primary,
+.lmc a.lmc-btn-primary,
+.lmc a.lmc-btn-primary:visited {
+    background: var(--lmc-accent);
+    border-color: var(--lmc-accent);
+    color: #fff;
+    box-shadow: var(--lmc-shadow-xs), var(--lmc-highlight), inset 0 0 0 1px rgba(0, 0, 0, .08);
+}
+.lmc .lmc-btn:active:not(:disabled) {
+    transform: translateY(.5px);
+}
+.lmc .lmc-btn-primary:hover,
+.lmc .lmc-btn-primary:focus,
+.lmc a.lmc-btn-primary:hover {
+    background: var(--lmc-accent-hover);
+    border-color: var(--lmc-accent-hover);
+    color: #fff;
+    text-decoration: none;
+}
+.lmc .lmc-btn-ghost {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+.lmc .lmc-btn-ghost:hover {
+    background: var(--lmc-track);
+    border-color: transparent;
+    color: var(--lmc-text);
+}
+.lmc .lmc-btn-danger,
+.lmc a.lmc-btn-danger {
+    color: var(--lmc-danger);
+    border-color: var(--lmc-danger-line);
+}
+.lmc .lmc-btn-danger:hover,
+.lmc a.lmc-btn-danger:hover {
+    color: var(--lmc-danger-ink);
+    background: var(--lmc-danger-soft);
+    border-color: var(--lmc-danger);
+}
+.lmc-btn:disabled,
+.lmc-btn[aria-disabled="true"] {
+    opacity: .55;
+    pointer-events: none;
+}
+.lmc-btn-sm {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 14px;
+    gap: 4px;
+}
+.lmc-btn-icon {
+    width: 40px;
+    padding: 0;
+}
+.lmc-btn-sm.lmc-btn-icon {
+    width: 32px;
+}
+/* One focus ring everywhere: MDS stroke-weight md in the focus colour, outside the control. */
+.lmc .lmc-btn:focus-visible,
+.lmc a:focus-visible,
+.lmc textarea:focus-visible,
+.lmc select:focus-visible,
+.lmc input:focus-visible,
+.lmc .lmc-chip:focus-visible,
+.lmc .lmc-menu-item:focus-visible {
+    outline: var(--lmc-focus-width) solid var(--lmc-focus);
+    outline-offset: var(--mds-spacing-offset, .0625rem);
+    box-shadow: var(--lmc-ring);
+}
+.lmc .lmc-btn:focus:not(:focus-visible):not(.lmc-btn-primary):not(.lmc-btn-ghost) {
+    box-shadow: var(--lmc-shadow-xs);
+}
+.lmc .lmc-btn-danger:focus-visible {
+    box-shadow: var(--lmc-ring-danger);
+}
+
+/*
+ * MDS Dropdown (rendered by \local_lmslabs_coach\output\ui::dropdown). Trigger: outline-secondary button with a
+ * chevron. Menu: surface, default border, radius md, 4px padding. Select items show a trailing check on the
+ * selected row; action items may be "danger". Opened by Moodle's Bootstrap dropdown on every version.
+ */
+.lmc-dropdown {
+    position: relative;
+    display: inline-flex;
+}
+.lmc-dropdown-trigger .lmc-chevron {
+    width: 12px;
+    height: 8px;
+    flex: none;
+    background-color: currentColor;
+    -webkit-mask: url([[pix:local_lmslabs_coach|mask_chevron]]) center / contain no-repeat;
+    mask: url([[pix:local_lmslabs_coach|mask_chevron]]) center / contain no-repeat;
+}
+.lmc-dropdown-trigger::after {
+    display: none;
+}
+.lmc-dropdown-trigger .lmc-trigger-key {
+    color: var(--lmc-muted);
+    font-weight: 400;
+}
+.lmc .lmc-menu {
+    min-width: 13.5625rem;
+    max-height: 420px;
+    overflow-y: auto;
+    padding: var(--mds-spacing-xxs, .25rem);
+    margin-top: 4px;
+    background: var(--lmc-surface);
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    border-radius: var(--lmc-radius);
+    box-shadow: var(--lmc-shadow-menu);
+    font-size: 16px;
+    color: var(--lmc-subtle);
+    z-index: 1050;
+}
+
+@media (max-height: 600px) {
+    .lmc .lmc-menu {
+        max-height: 70vh;
+    }
+}
+.lmc .lmc-menu.show {
+    animation: lmc-pop 150ms var(--lmc-ease);
+}
+.lmc .lmc-menu:focus,
+.lmc .lmc-menu:focus-visible {
+    outline: none;
+}
+
+@keyframes lmc-pop {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+.lmc .lmc-menu-header {
+    padding: var(--mds-spacing-xs, .5rem) var(--mds-spacing-sm, .75rem) var(--mds-spacing-xxs, .25rem);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--lmc-muted);
+}
+.lmc .lmc-menu-divider {
+    height: var(--lmc-stroke);
+    margin: var(--mds-spacing-xxs, .25rem) 0;
+    background: var(--lmc-border-strong);
+    border: 0;
+}
+.lmc .lmc-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--mds-spacing-xs, .5rem);
+    width: 100%;
+    padding: var(--mds-spacing-xs, .5rem) var(--mds-spacing-sm, .75rem);
+    border: 0;
+    border-radius: var(--lmc-radius-sm);
+    background: none;
+    color: var(--lmc-subtle);
+    transition: background-color 100ms var(--lmc-ease);
+    text-align: start;
+    text-decoration: none;
+    white-space: normal;
+    cursor: pointer;
+    font: inherit;
+}
+.lmc .lmc-menu-item + .lmc-menu-item {
+    margin-top: 2px;
+}
+.lmc .lmc-menu-item:hover,
+.lmc .lmc-menu-item:focus,
+.lmc .lmc-menu-item:active {
+    background: var(--lmc-track);
+    color: var(--lmc-text);
+    text-decoration: none;
+}
+.lmc .lmc-menu-item.is-selected {
+    background: var(--lmc-surface-2);
+    color: var(--lmc-text);
+}
+.lmc .lmc-menu-item.is-selected:hover {
+    background: var(--lmc-track);
+}
+.lmc .lmc-menu-item.is-danger,
+.lmc .lmc-menu-item.is-danger:hover {
+    color: var(--lmc-danger);
+}
+.lmc .lmc-menu-item.is-danger:hover {
+    background: var(--lmc-danger-soft);
+}
+.lmc .lmc-menu-label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.lmc .lmc-menu-desc {
+    font-size: 14px;
+    color: var(--lmc-muted);
+}
+.lmc .lmc-menu-check {
+    flex: none;
+    width: 12px;
+    height: 9px;
+    visibility: hidden;
+    background-color: var(--lmc-accent-ink);
+    -webkit-mask: url([[pix:local_lmslabs_coach|mask_check]]) center / contain no-repeat;
+    mask: url([[pix:local_lmslabs_coach|mask_check]]) center / contain no-repeat;
+}
+.lmc .lmc-menu-item.is-selected .lmc-menu-check {
+    visibility: visible;
+}
+.lmc-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* MDS Switch: a single setting that applies straight away or on save, label after the control. */
+.lmc-switch {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    margin: 0;
+    font-weight: 400;
+}
+.lmc-switch input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    position: relative;
+    width: 32px;
+    height: 18px;
+    margin: 3px 0 0;
+    border-radius: var(--lmc-radius-pill);
+    background: var(--lmc-track);
+    border: var(--lmc-stroke) solid var(--lmc-control-border);
+    cursor: pointer;
+    box-shadow: inset 0 1px 2px rgba(16, 24, 40, .12);
+    transition: background-color 200ms var(--lmc-ease), border-color 200ms var(--lmc-ease);
+}
+.lmc-switch input::before {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--lmc-subtle);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .25);
+    transition: transform 200ms var(--lmc-ease), background-color 200ms var(--lmc-ease);
+}
+.lmc-switch input:focus-visible {
+    outline: var(--lmc-focus-width) solid var(--lmc-focus);
+    outline-offset: var(--mds-spacing-offset, .0625rem);
+    box-shadow: var(--lmc-ring);
+}
+.lmc-switch input:hover {
+    border-color: var(--lmc-control-border-hover);
+}
+.lmc-switch input:checked {
+    background: var(--lmc-accent);
+    border-color: var(--lmc-accent);
+}
+.lmc-switch input:checked::before {
+    transform: translateX(14px);
+    background: #fff;
+}
+.lmc-switch input:disabled {
+    opacity: .5;
+    cursor: default;
+}
+.lmc-switch-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 16px;
+    color: var(--lmc-text);
+}
+.lmc-switch-text small {
+    font-size: 14px;
+    color: var(--lmc-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lmc-switch input,
+    .lmc-switch input::before {
+        transition: none;
+    }
+}
+
+/* Layout helpers (replace inline styles; values on the MDS 4/8 spacing scale). */
+.lmc .lmc-mt-0 {
+    margin-top: 0;
+}
+.lmc .lmc-mt-4 {
+    margin-top: var(--mds-spacing-xxs, .25rem);
+}
+.lmc .lmc-mt-8 {
+    margin-top: var(--mds-spacing-xs, .5rem);
+}
+.lmc .lmc-mt-16 {
+    margin-top: var(--mds-spacing-md, 1rem);
+}
+.lmc .lmc-mt-24 {
+    margin-top: 1.5rem;
+}
+.lmc .lmc-mb-0 {
+    margin-bottom: 0;
+}
+.lmc .lmc-mb-8 {
+    margin-bottom: var(--mds-spacing-xs, .5rem);
+}
+.lmc .lmc-mb-16 {
+    margin-bottom: var(--mds-spacing-md, 1rem);
+}
+.lmc .lmc-flex-1 {
+    flex: 1;
+}
+.lmc .lmc-grid-auto {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+.lmc .lmc-h1-sm {
+    font-size: 24px;
+}
+.lmc .lmc-figure-sm {
+    font-size: 20px;
+}
+.lmc .lmc-section {
+    margin-top: var(--mds-spacing-md, 1rem);
+    padding-top: var(--mds-spacing-md, 1rem);
+    border-top: var(--lmc-stroke) solid var(--lmc-border);
+}
+.lmc .lmc-suggestions-flush {
+    padding: 0;
+    margin-top: var(--mds-spacing-xs, .5rem);
+}
+.lmc .lmc-inset {
+    background: var(--lmc-surface-2);
+    box-shadow: none;
+    margin: 0;
+    font-size: 14px;
+}
+
+/* Next step */
+.lmc-next {
+    border: var(--lmc-stroke) solid color-mix(in srgb, var(--lmc-accent) 30%, var(--lmc-border));
+    background: color-mix(in srgb, var(--lmc-accent) 4%, var(--lmc-surface));
+}
+.lmc-next-title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    margin: 8px 0 4px;
+}
+
+/* Due strip */
+.lmc-strip {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 8px;
+}
+.lmc-day {
+    height: 48px;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-surface-2);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+}
+.lmc-day-w {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--lmc-faint);
+}
+.lmc-day-d {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--lmc-text);
+}
+.lmc-day.has-due {
+    background: var(--lmc-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lmc-accent) 35%, transparent);
+}
+.lmc-day.has-overdue {
+    background: var(--lmc-warning-soft);
+    box-shadow: inset 0 0 0 1px var(--lmc-warning-line);
+}
+.lmc-day.is-today {
+    outline: 2px solid var(--lmc-text);
+    outline-offset: 1px;
+}
+
+/* Chat */
+.lmc-chat {
+    display: flex;
+    flex-direction: column;
+    height: 560px;
+    padding: 0;
+    overflow: hidden;
+}
+.lmc-chat-head {
+    padding: 16px 20px;
+    border-bottom: var(--lmc-stroke) solid var(--lmc-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.lmc-chat-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+}
+.lmc-msg {
+    max-width: 88%;
+    padding: 12px 16px;
+    border-radius: var(--mds-border-radius-xl, 1rem);
+    font-size: 16px;
+}
+.lmc-msg p:last-child {
+    margin-bottom: 0;
+}
+.lmc-msg-user,
+.lmc-msg-learner {
+    align-self: flex-end;
+    background: var(--lmc-accent);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+}
+.lmc-msg-coach {
+    align-self: flex-start;
+    background: var(--lmc-surface-2);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    border-bottom-left-radius: 4px;
+}
+.lmc-msg-coach a {
+    color: var(--lmc-accent-ink);
+    font-weight: 600;
+}
+.lmc-chat-form {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: var(--lmc-stroke) solid var(--lmc-border);
+    background: var(--lmc-surface);
+}
+/* MDS Text area. */
+.lmc-chat-form textarea {
+    flex: 1;
+    resize: none;
+    min-height: 42px;
+    max-height: 140px;
+    border: var(--lmc-stroke) solid var(--lmc-control-border);
+    border-radius: var(--lmc-radius-md);
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 16px;
+    background: var(--lmc-surface);
+    color: var(--lmc-text);
+    box-shadow: var(--lmc-shadow-xs);
+    transition: border-color 150ms var(--lmc-ease), box-shadow 150ms var(--lmc-ease);
+}
+.lmc-chat-form textarea:focus {
+    outline: none;
+    border-color: var(--lmc-focus);
+    box-shadow: var(--lmc-ring);
+}
+.lmc-chat-form textarea:hover {
+    border-color: var(--lmc-control-border-hover);
+}
+.lmc-chat-form .lmc-btn {
+    min-width: 40px;
+    padding: 0 12px;
+}
+.lmc-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 20px 12px;
+}
+/* MDS Tag (clickable). */
+.lmc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: var(--lmc-stroke) solid var(--lmc-control-border);
+    background: var(--lmc-surface);
+    color: var(--lmc-subtle);
+    border-radius: var(--lmc-radius-pill);
+    padding: 4px 12px;
+    font: inherit;
+    font-size: 14px;
+    min-height: 32px;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: var(--lmc-shadow-xs);
+    transition: border-color 150ms var(--lmc-ease), background-color 150ms var(--lmc-ease);
+}
+.lmc-chip:hover {
+    border-color: var(--lmc-accent);
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-text);
+    text-decoration: none;
+}
+.lmc-typing {
+    display: inline-flex;
+    gap: 4px;
+}
+.lmc-typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--lmc-faint);
+    animation: lmc-pulse 1.2s ease-out infinite;
+}
+.lmc-typing span:nth-child(2) {
+    animation-delay: .15s;
+}
+.lmc-typing span:nth-child(3) {
+    animation-delay: .3s;
+}
+
+@keyframes lmc-pulse {
+    0%,
+    100% {
+        opacity: .3;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lmc-typing span {
+        animation: none;
+    }
+}
+
+@media (max-width: 560px) {
+    .lmc-strip {
+        grid-template-columns: repeat(14, 44px);
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .lmc-day {
+        scroll-snap-align: start;
+    }
+    /* Phones: the card grows with the disclosure and suggestions, so the conversation always keeps real room. */
+    .lmc-chat {
+        height: auto;
+    }
+    .lmc-chat-log {
+        min-height: 260px;
+        max-height: 60vh;
+    }
+}
+
+/* Tables and heatmap */
+.lmc-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+}
+.lmc-table th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--lmc-muted);
+    padding: 0 12px 12px;
+    border-bottom: var(--lmc-stroke) solid var(--lmc-border-strong);
+    white-space: nowrap;
+}
+.lmc-table td {
+    padding: 12px;
+    border-bottom: var(--lmc-stroke) solid var(--lmc-border);
+    vertical-align: middle;
+}
+.lmc-table tr:last-child td {
+    border-bottom: 0;
+}
+/* Horizontal hairlines only. Moodle 5's Bootstrap 5 table rule (table:not(.table):not(...) td) borders every cell,
+   so the repeated class outranks it. */
+.lmc .lmc-table.lmc-table.lmc-table.lmc-table th,
+.lmc .lmc-table.lmc-table.lmc-table.lmc-table td {
+    border-top: 0;
+    border-left: 0;
+    border-right: 0;
+}
+.lmc-table tbody tr:hover td {
+    background: color-mix(in srgb, var(--lmc-surface-2) 70%, transparent);
+}
+.lmc-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.lmc-heat {
+    display: flex;
+    gap: 4px;
+}
+.lmc-heat span {
+    width: 28px;
+    height: 20px;
+    border-radius: var(--lmc-radius-xs);
+    background: var(--lmc-track);
+}
+.lmc-scroll {
+    overflow-x: auto;
+}
+.lmc-scroll:focus-visible,
+.lmc-strip:focus-visible {
+    outline: var(--lmc-focus-width) solid var(--lmc-focus);
+    outline-offset: 2px;
+}
+.lmc-msg.lmc-msg-error {
+    align-self: flex-start;
+    background: var(--lmc-warning-soft);
+    border: var(--lmc-stroke) solid var(--lmc-warning-line);
+    color: var(--lmc-warning-ink);
+    border-bottom-left-radius: 4px;
+}
+.lmc-mini-bar {
+    width: 96px;
+    height: 6px;
+    border-radius: var(--lmc-radius-pill);
+    background: var(--lmc-track);
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+.lmc-mini-bar span {
+    display: block;
+    height: 100%;
+    background: var(--lmc-accent);
+    border-radius: var(--lmc-radius-pill);
+}
+/* MDS Avatar (initials, md 32px) with the premium ring and blue-to-indigo initials. */
+.lmc-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    background: linear-gradient(135deg, var(--mds-color-blue-100, #cfe2f2), var(--mds-color-indigo-100, #e0cffc));
+    color: var(--mds-color-blue-800, #0a4c86);
+    box-shadow: 0 0 0 2px var(--lmc-surface);
+    font-weight: 600;
+    font-size: 12px;
+    margin-right: 8px;
+}
+.lmc-flag {
+    cursor: help;
+}
+
+/* Empty and setup */
+.lmc-empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--lmc-muted);
+}
+.lmc-empty .lmc-item-icon {
+    margin: 0 auto 16px;
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border-radius: var(--lmc-radius);
+}
+.lmc-check {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 16px 0;
+    border-top: var(--lmc-stroke) solid var(--lmc-border);
+}
+.lmc-check:first-child {
+    border-top: 0;
+}
+.lmc-field {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    font-size: 16px;
+}
+.lmc-field-stack > :first-child {
+    flex-basis: 100%;
+}
+.lmc-consent {
+    max-width: 440px;
+    margin: 0 auto;
+}
+.lmc-consent .lmc-card {
+    padding: 32px;
+}
+.lmc-consent-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--lmc-radius);
+    background: var(--lmc-accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    margin-bottom: 24px;
+}
+.lmc-consent-app {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 16px;
+}
+.lmc-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+}
+.lmc-qlink {
+    align-items: center;
+    gap: 16px;
+}
+.lmc-qnum {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    min-width: 36px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: var(--lmc-radius-sm);
+    background: var(--lmc-surface-2);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+/* MDS Select (native <select>, the MDS choice for picking a value inside a form). Wins over .custom-select/.form-select. */
+.lmc .lmc-select {
+    flex: none;
+    width: 280px;
+    max-width: 100%;
+    height: 42px;
+    padding: 0 36px 0 12px;
+    margin: 0;
+    border: var(--lmc-stroke) solid var(--lmc-control-border);
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-surface) url([[pix:local_lmslabs_coach|select_chevron]]) no-repeat right 12px center / 12px 8px;
+    color: var(--lmc-text);
+    font: inherit;
+    font-size: 16px;
+    appearance: none;
+    -webkit-appearance: none;
+    box-shadow: var(--lmc-shadow-xs);
+    transition: border-color 150ms var(--lmc-ease), box-shadow 150ms var(--lmc-ease);
+}
+.lmc .lmc-select:hover {
+    border-color: var(--lmc-control-border-hover);
+}
+.lmc .lmc-select:focus,
+.lmc .lmc-select:focus-visible {
+    outline: none;
+    border-color: var(--lmc-focus);
+    box-shadow: var(--lmc-ring);
+}
+.lmc .lmc-select-sm {
+    width: auto;
+    min-width: 96px;
+}
+
+@media (max-width: 760px) {
+    .lmc-qlink {
+        flex-wrap: wrap;
+    }
+    .lmc .lmc-select {
+        width: 100%;
+    }
+}
+.lmc-actions .lmc-btn {
+    flex: 1;
+}
+.lmc-skeleton {
+    background: linear-gradient(90deg, var(--lmc-surface-2), var(--lmc-border), var(--lmc-surface-2));
+    background-size: 200% 100%;
+    animation: lmc-shimmer 1.4s ease-out infinite;
+    border-radius: var(--lmc-radius-md);
+}
+
+@keyframes lmc-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+.lmc-visually-hidden {
+    position: absolute !important; /* stylelint-disable-line declaration-no-important */
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+/* Compliance: stacked team bars. The same status colours as the badges: success = completed, warning = in progress,
+   neutral = not started. */
+.lmc .lmc-stack {
+    display: flex;
+    width: 100%;
+    min-width: 160px;
+    height: 8px;
+    border-radius: var(--lmc-radius-pill);
+    overflow: hidden;
+    background: var(--lmc-track);
+    gap: 2px;
+}
+.lmc .lmc-stack-part {
+    display: block;
+    height: 100%;
+}
+.lmc .lmc-stack-part.is-complete,
+.lmc .lmc-dot.is-complete {
+    background: var(--lmc-success);
+}
+.lmc .lmc-stack-part.is-progress,
+.lmc .lmc-dot.is-progress {
+    background: var(--lmc-warning);
+}
+.lmc .lmc-stack-part.is-none,
+.lmc .lmc-dot.is-none {
+    background: var(--lmc-faint);
+    opacity: .45;
+}
+.lmc .lmc-legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.lmc .lmc-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.lmc .lmc-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+}
+
+/* EU AI Act: AI disclosure, reply labels, reporting and review. */
+.lmc .lmc-ai-badge {
+    font-size: 12px;
+    letter-spacing: .06em;
+    vertical-align: middle;
+    margin-left: 8px;
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc .lmc-ai-note {
+    margin: 0;
+    padding: 12px 20px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--lmc-muted);
+    background: var(--lmc-surface-2);
+    border-bottom: 1px solid var(--lmc-border);
+}
+.lmc .lmc-ai-note a {
+    color: var(--lmc-accent-ink);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.lmc .lmc-msg-meta {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: -8px;
+    padding-left: 4px;
+    font-size: 11.5px;
+    color: var(--lmc-faint);
+}
+.lmc .lmc-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 0;
+    background: none;
+    padding: 2px 4px;
+    border-radius: 6px;
+    font: inherit;
+    color: var(--lmc-muted);
+    cursor: pointer;
+    transition: color 150ms ease-out, background-color 150ms ease-out;
+}
+.lmc .lmc-link-btn:hover,
+.lmc .lmc-link-btn:focus-visible {
+    color: var(--lmc-danger);
+    background: var(--lmc-danger-soft);
+}
+.lmc .lmc-report {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--lmc-border);
+    border-radius: var(--lmc-radius-sm);
+    background: var(--lmc-surface);
+    box-shadow: var(--lmc-shadow);
+}
+.lmc .lmc-report-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+.lmc .lmc-report-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.lmc .lmc-report-reasons .lmc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 12px;
+    font-size: 14px;
+}
+.lmc .lmc-report-reasons .lmc-chip:has(input:checked) {
+    border-color: var(--lmc-accent);
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc .lmc-report-reasons input {
+    accent-color: var(--lmc-accent);
+    margin: 0;
+}
+.lmc .lmc-report textarea {
+    resize: vertical;
+    min-height: 56px;
+    border: 1px solid var(--lmc-border);
+    border-radius: var(--lmc-radius-md);
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 16px;
+    background: var(--lmc-surface);
+    color: var(--lmc-text);
+}
+.lmc .lmc-report p {
+    margin: 0;
+}
+.lmc .lmc-report-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+.lmc .lmc-report-done {
+    align-self: flex-start;
+    margin: -8px 0 0 4px;
+    font-size: 12px;
+    color: var(--lmc-success);
+}
+.lmc .lmc-msg-meta .lmc-report-done {
+    margin: 0;
+}
+.lmc .lmc-report-focus {
+    box-shadow: 0 0 0 2px var(--lmc-accent), var(--lmc-shadow);
+}
+.lmc .lmc-table td,
+.lmc .lmc-table th {
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+}
+.lmc .lmc-aiact-panel h3 {
+    border: 0;
+    padding: 0;
+    margin: 2px 0 0;
+}
+.lmc .lmc-msg,
+.lmc .lmc-report-comment,
+.lmc .lmc-report-meta {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+/* Motion respects the learner's setting everywhere in the coach (skeletons, menus, ring, switches, buttons). */
+@media (prefers-reduced-motion: reduce) {
+    .lmc *,
+    .lmc *::before,
+    .lmc *::after {
+        animation: none !important; /* stylelint-disable-line declaration-no-important */
+        transition: none !important; /* stylelint-disable-line declaration-no-important */
+    }
+}
+
+/*
+ * Learn with AI: learning modes in the coach, the habits card, skills lessons and their quick check.
+ * Mode switcher = MDS Nav pill pattern as a radio group (selected is a raised chip); mode tiles and lesson answers =
+ * MDS Choicebox (12px card, selected = accent tint + 1px ring); habit tiles = LMS Labs stat pattern.
+ */
+.lmc-chat:has(.lmc-modes) {
+    height: 720px;
+}
+.lmc-modes {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    margin: 12px 16px 0;
+    padding: 3px;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-track);
+}
+.lmc .lmc-mode {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: var(--lmc-radius-sm);
+    background: transparent;
+    color: color-mix(in srgb, var(--lmc-muted) 55%, var(--lmc-text));
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 150ms var(--lmc-ease), color 150ms var(--lmc-ease), box-shadow 150ms var(--lmc-ease);
+}
+.lmc .lmc-mode .lmc-icon {
+    flex: none;
+}
+.lmc .lmc-mode span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.lmc .lmc-mode:hover {
+    color: var(--lmc-text);
+}
+.lmc .lmc-mode[aria-checked="true"] {
+    background: var(--lmc-surface);
+    color: var(--lmc-text);
+    box-shadow: var(--lmc-shadow-xs), inset 0 0 0 1px var(--lmc-border);
+}
+.lmc .lmc-mode[aria-checked="true"] .lmc-icon {
+    color: var(--lmc-accent-ink);
+}
+.lmc .lmc-mode:focus-visible,
+.lmc .lmc-ls-tile:focus-visible,
+.lmc .lmc-ls-next:focus-visible,
+.lmc .lmc-ls-card:focus-visible,
+.lmc .lmc-choice-input:focus-visible + .lmc-choice {
+    outline: var(--lmc-focus-width) solid var(--lmc-focus);
+    outline-offset: 1px;
+    box-shadow: var(--lmc-ring);
+}
+.lmc-mode-hint {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: baseline;
+    margin: 8px 16px 0;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-subtle);
+}
+.lmc-mode-hint[hidden] {
+    display: none;
+}
+.lmc-mode-hint strong {
+    color: var(--lmc-accent-ink);
+    font-weight: 600;
+}
+
+.lmc-suggestions {
+    flex: none;
+}
+.lmc-ls-tiles-label {
+    flex-basis: 100%;
+    margin-bottom: 0;
+}
+.lmc-ls-tiles {
+    flex-basis: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.lmc-ls-tiles-stack {
+    grid-template-columns: 1fr;
+    margin-top: 16px;
+}
+.lmc .lmc-ls-tile {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 12px;
+    text-align: left;
+    font: inherit;
+    color: var(--lmc-text);
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    border-radius: var(--lmc-radius);
+    background: var(--lmc-surface);
+    cursor: pointer;
+    box-shadow: var(--lmc-shadow-xs);
+    text-decoration: none;
+    transition: border-color 150ms var(--lmc-ease), box-shadow 150ms var(--lmc-ease), background-color 150ms var(--lmc-ease), transform 150ms var(--lmc-ease);
+}
+.lmc .lmc-ls-tile:hover {
+    border-color: color-mix(in srgb, var(--lmc-accent) 45%, var(--lmc-border-strong));
+    background: color-mix(in srgb, var(--lmc-accent) 4%, var(--lmc-surface));
+    box-shadow: var(--lmc-shadow-pop);
+    color: var(--lmc-text);
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+.lmc-ls-tile-icon {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc-ls-tile-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+.lmc-ls-tile-text strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.lmc-ls-tile-text span {
+    font-size: 12px;
+    color: var(--lmc-muted);
+    line-height: 1.35;
+}
+
+/* Habits card on the coach page. */
+.lmc-ls-head {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+.lmc-ls-badge {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius);
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc-ls-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.lmc-ls-habits {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+.lmc-ls-habit {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    border-radius: var(--lmc-radius-md);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    background: var(--lmc-surface-2);
+}
+.lmc-ls-habit-icon {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-sm);
+    background: var(--lmc-track);
+    color: var(--lmc-muted);
+}
+.lmc-ls-habit.is-on .lmc-ls-habit-icon,
+.lmc-ls-habit-row.is-on .lmc-ls-habit-icon {
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc-ls-habit-figure {
+    font-variant-numeric: tabular-nums;
+    margin-top: 4px;
+}
+.lmc-ls-habit-figure strong {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+}
+.lmc-ls-habit-figure small {
+    font-size: 12px;
+    color: var(--lmc-muted);
+}
+.lmc-ls-habit-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--lmc-subtle);
+}
+.lmc-ls-dots {
+    display: inline-flex;
+    gap: 3px;
+    margin-top: 4px;
+}
+.lmc-ls-dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--lmc-track);
+}
+.lmc-ls-dots i.is-on {
+    background: var(--lmc-accent);
+}
+.lmc .lmc-ls-next {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: var(--lmc-radius);
+    border: var(--lmc-stroke) solid color-mix(in srgb, var(--lmc-accent) 30%, var(--lmc-border));
+    background: color-mix(in srgb, var(--lmc-accent) 4%, var(--lmc-surface));
+    color: var(--lmc-text);
+    text-decoration: none;
+    transition: box-shadow 150ms var(--lmc-ease), transform 150ms var(--lmc-ease);
+}
+.lmc .lmc-ls-next:hover {
+    box-shadow: var(--lmc-shadow-pop);
+    transform: translateY(-1px);
+    color: var(--lmc-text);
+    text-decoration: none;
+}
+.lmc-ls-next-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-surface);
+    color: var(--lmc-accent-ink);
+    box-shadow: inset 0 0 0 1px var(--lmc-border);
+}
+.lmc-ls-next-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.lmc-ls-next-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 2px;
+}
+.lmc-ls-next-go {
+    flex: none;
+    color: var(--lmc-accent-ink);
+}
+.lmc-ls-alldone {
+    margin: 16px 0 0;
+    padding: 12px 16px;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-success-soft);
+    color: var(--lmc-success-ink);
+}
+.lmc-ls-progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+.lmc-ls-bar {
+    width: 120px;
+}
+.lmc-ls-private {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 16px 0 0;
+    padding-top: 12px;
+    border-top: var(--lmc-stroke) solid var(--lmc-border);
+    font-size: 12px;
+    color: var(--lmc-muted);
+}
+.lmc-ls-private .lmc-icon {
+    flex: none;
+    margin-top: 2px;
+}
+
+/* Lessons page. */
+.lmc-ls-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.lmc .lmc-ls-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px;
+    color: var(--lmc-text);
+    text-decoration: none;
+    transition: box-shadow 200ms var(--lmc-ease), transform 200ms var(--lmc-ease), border-color 200ms var(--lmc-ease);
+}
+.lmc .lmc-ls-card + .lmc-ls-card {
+    margin-top: 0;
+}
+.lmc .lmc-ls-card:hover {
+    box-shadow: var(--lmc-shadow-pop);
+    transform: translateY(-1px);
+    border-color: var(--lmc-border-strong);
+    color: var(--lmc-text);
+    text-decoration: none;
+}
+.lmc .lmc-ls-card.is-next {
+    border-color: color-mix(in srgb, var(--lmc-accent) 40%, var(--lmc-border));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--lmc-accent) 25%, transparent), var(--lmc-shadow);
+}
+.lmc-ls-card.is-done .lmc-ls-tile-icon {
+    background: var(--lmc-success-soft);
+    color: var(--lmc-success-ink);
+}
+.lmc-ls-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+.lmc-ls-card-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+.lmc-ls-card-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 16px;
+}
+.lmc-ls-card-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--lmc-accent-ink);
+}
+.lmc .lmc-ls-backlink {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--lmc-muted);
+    text-decoration: none;
+}
+.lmc .lmc-ls-backlink .lmc-icon {
+    transform: rotate(180deg);
+}
+.lmc .lmc-ls-backlink:hover {
+    color: var(--lmc-text);
+}
+.lmc-ls-lesson {
+    padding: 0;
+    overflow: hidden;
+}
+.lmc-ls-lesson-head {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 24px;
+    border-bottom: var(--lmc-stroke) solid var(--lmc-border);
+    background: color-mix(in srgb, var(--lmc-accent) 4%, var(--lmc-surface));
+}
+.lmc-ls-lesson-icon {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius);
+    background: var(--lmc-surface);
+    color: var(--lmc-accent-ink);
+    box-shadow: var(--lmc-shadow-xs), inset 0 0 0 1px var(--lmc-border);
+}
+.lmc .lmc-ls-lesson-title {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+    margin: 4px 0 0;
+}
+.lmc-ls-block {
+    padding: 20px 24px;
+    border-bottom: var(--lmc-stroke) solid var(--lmc-border);
+}
+.lmc-ls-block:last-child {
+    border-bottom: 0;
+}
+.lmc-ls-why {
+    margin: 8px 0 0;
+    max-width: 64ch;
+    color: var(--lmc-subtle);
+}
+.lmc-ls-say-head {
+    display: flex;
+    justify-content: space-between;
+}
+.lmc-ls-avoid-label {
+    display: none;
+}
+.lmc-ls-says {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+.lmc-ls-say {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 12px;
+    border-radius: var(--lmc-radius-md);
+    font-size: 14px;
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    background: var(--lmc-surface-2);
+}
+.lmc-ls-say q {
+    quotes: "\201C" "\201D";
+}
+.lmc-ls-say-icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+}
+.lmc-ls-say.is-good .lmc-ls-say-icon {
+    background: var(--lmc-success-soft);
+    color: var(--lmc-success-ink);
+}
+.lmc-ls-say.is-bad {
+    background: transparent;
+    border-style: dashed;
+    color: var(--lmc-muted);
+}
+.lmc-ls-say.is-bad q {
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--lmc-muted) 60%, transparent);
+}
+.lmc-ls-say.is-bad .lmc-ls-say-icon {
+    background: var(--lmc-danger-soft);
+    color: var(--lmc-danger-ink);
+}
+.lmc-ls-check {
+    background: var(--lmc-surface);
+}
+.lmc .lmc-ls-fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+.lmc .lmc-ls-fieldset legend {
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+}
+.lmc-ls-question {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    margin: 8px 0 12px;
+}
+.lmc-choices {
+    display: grid;
+    gap: 8px;
+}
+.lmc-choice-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+.lmc .lmc-choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 400;
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    border-radius: var(--lmc-radius);
+    background: var(--lmc-surface);
+    box-shadow: var(--lmc-shadow-xs);
+    transition: border-color 150ms var(--lmc-ease), box-shadow 150ms var(--lmc-ease), background-color 150ms var(--lmc-ease);
+}
+.lmc .lmc-choice:hover {
+    border-color: var(--lmc-control-border-hover);
+}
+.lmc-choice-key {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-sm);
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--lmc-muted);
+}
+.lmc .lmc-choice-input:checked + .lmc-choice {
+    background: var(--lmc-accent-soft);
+    border-color: var(--lmc-accent);
+    box-shadow: 0 0 0 1px var(--lmc-accent);
+}
+.lmc .lmc-choice-input:checked + .lmc-choice .lmc-choice-key {
+    background: var(--lmc-accent);
+    border-color: var(--lmc-accent);
+    color: #fff;
+}
+.lmc .lmc-choice.is-right,
+.lmc .lmc-choice-input:checked + .lmc-choice.is-right {
+    background: var(--lmc-success-soft);
+    border-color: var(--lmc-success);
+    box-shadow: 0 0 0 1px var(--lmc-success);
+}
+.lmc .lmc-choice-input:checked + .lmc-choice.is-right .lmc-choice-key {
+    background: var(--lmc-success);
+    border-color: var(--lmc-success);
+}
+.lmc .lmc-choice.is-wrong,
+.lmc .lmc-choice-input:checked + .lmc-choice.is-wrong {
+    background: var(--lmc-warning-soft);
+    border-color: var(--lmc-warning);
+    box-shadow: 0 0 0 1px var(--lmc-warning);
+}
+.lmc .lmc-choice-input:checked + .lmc-choice.is-wrong .lmc-choice-key {
+    background: var(--lmc-warning);
+    border-color: var(--lmc-warning);
+}
+.lmc-ls-feedback {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: var(--lmc-radius);
+    font-size: 14px;
+    border: var(--lmc-stroke) solid;
+}
+.lmc-ls-feedback strong {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+.lmc-ls-feedback.is-success {
+    background: var(--lmc-success-soft);
+    border-color: var(--lmc-success-line);
+    color: var(--lmc-success-ink);
+}
+.lmc-ls-feedback.is-warning {
+    background: var(--lmc-warning-soft);
+    border-color: var(--lmc-warning-line);
+    color: var(--lmc-warning-ink);
+}
+.lmc-ls-feedback-icon {
+    flex: none;
+    margin-top: 1px;
+}
+.lmc-ls-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+.lmc-ls-habit-row {
+    align-items: center;
+}
+.lmc-ls-habit-row .lmc-ls-habit-icon {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--lmc-radius-md);
+}
+.lmc-ls-habit-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex: none;
+}
+.lmc-ls-habit-row .lmc-ls-habit-figure {
+    margin-top: 0;
+}
+.lmc-ls-habit-row .lmc-ls-habit-figure strong {
+    font-size: 18px;
+}
+
+@media (max-width: 760px) {
+    .lmc-ls-habits {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lmc-ls-cards {
+        grid-template-columns: 1fr;
+    }
+    .lmc-ls-lesson-head {
+        padding: 20px;
+    }
+    .lmc-ls-block {
+        padding: 16px 20px;
+    }
+}
+
+@media (max-width: 560px) {
+    .lmc-chat:has(.lmc-modes) {
+        height: auto;
+    }
+    .lmc-chat:has(.lmc-modes) .lmc-chat-log {
+        flex: none;
+        min-height: 200px;
+        max-height: 60vh;
+    }
+    .lmc-ls-tiles {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lmc .lmc-ls-tile,
+    .lmc .lmc-ls-next,
+    .lmc .lmc-ls-card,
+    .lmc .lmc-choice,
+    .lmc .lmc-mode {
+        transition: none;
+        transform: none;
+    }
+}
+
+/* Visual learner journey: path strip, side doors, choice cards, practice, wrap-up, side-door views. */
+.lmc-journey {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 20px;
+    border-bottom: var(--lmc-stroke) solid var(--lmc-border);
+    background: var(--lmc-surface);
+}
+.lmc-path {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.lmc-path-step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--lmc-muted);
+    white-space: nowrap;
+}
+.lmc-path-step:not(:last-child)::after {
+    content: "";
+    width: 16px;
+    height: 1px;
+    margin: 0 8px;
+    background: var(--lmc-border-strong);
+}
+.lmc-path-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--lmc-track);
+    box-shadow: inset 0 0 0 1px var(--lmc-border-strong);
+    transition: background-color 200ms var(--lmc-ease), box-shadow 200ms var(--lmc-ease);
+}
+.lmc-path-step.is-done {
+    color: var(--lmc-muted);
+}
+.lmc-path-step.is-done .lmc-path-dot {
+    background: var(--lmc-accent);
+    box-shadow: none;
+}
+.lmc-path-step.is-done:not(:last-child)::after {
+    background: color-mix(in srgb, var(--lmc-accent) 45%, var(--lmc-border));
+}
+.lmc-path-step.is-current {
+    color: var(--lmc-text);
+    font-weight: 600;
+}
+.lmc-path-step.is-current .lmc-path-dot {
+    background: var(--lmc-accent);
+    box-shadow: 0 0 0 3px var(--lmc-accent-soft);
+}
+.lmc-doors {
+    display: flex;
+    gap: 4px;
+    flex: 0 1 auto;
+    margin-left: auto;
+}
+.lmc-door {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: var(--lmc-stroke) solid transparent;
+    border-radius: var(--lmc-radius-md);
+    background: transparent;
+    color: var(--lmc-subtle);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms var(--lmc-ease), color 150ms var(--lmc-ease), border-color 150ms var(--lmc-ease);
+}
+.lmc-door:hover {
+    background: var(--lmc-surface-2);
+    color: var(--lmc-text);
+}
+.lmc-door[aria-pressed="true"] {
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+    border-color: color-mix(in srgb, var(--lmc-accent) 30%, transparent);
+}
+.lmc-door:focus-visible,
+.lmc-choice:focus-visible,
+.lmc-answer:focus-visible,
+.lmc-wrapup-next:focus-visible,
+.lmc-coursecard:focus-visible {
+    outline: var(--lmc-focus-width) solid var(--lmc-focus);
+    outline-offset: 2px;
+    box-shadow: var(--lmc-ring);
+}
+.lmc-chat:has(.lmc-journey) {
+    height: 640px;
+}
+.lmc-chat:has(.lmc-journey):has(.lmc-modes) {
+    height: 780px;
+}
+
+/* Choice cards. */
+.lmc-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-self: stretch;
+}
+/* Columns follow the room the chat has, not the screen: the panel is narrow beside the course page. */
+.lmc-chat-log,
+.lmc-view-wrap {
+    container-type: inline-size; /* stylelint-disable-line csstree/validator */
+}
+.lmc-choices {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    align-self: stretch;
+    margin: 0 0 4px;
+}
+.lmc-choices.lmc-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.lmc-choices.lmc-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* stylelint-disable-next-line csstree/validator */
+@container (min-width: 560px) {
+    .lmc-choices.lmc-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lmc-choices.lmc-cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* stylelint-disable-next-line csstree/validator */
+@container (max-width: 340px) {
+    .lmc-choices.lmc-cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lmc-otiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.lmc-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 12px 14px;
+    text-align: left;
+    font: inherit;
+    color: var(--lmc-text);
+    background: var(--lmc-surface);
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    border-radius: var(--lmc-radius);
+    box-shadow: var(--lmc-shadow-xs);
+    cursor: pointer;
+    transition: border-color 150ms var(--lmc-ease), background-color 150ms var(--lmc-ease), box-shadow 150ms var(--lmc-ease), transform 150ms var(--lmc-ease), opacity 200ms var(--lmc-ease);
+}
+.lmc-choice:hover {
+    border-color: color-mix(in srgb, var(--lmc-accent) 55%, var(--lmc-border-strong));
+    box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--lmc-accent) 25%, transparent);
+    transform: translateY(-1px);
+}
+.lmc-choice:active {
+    transform: translateY(0);
+}
+.lmc-choice-icon {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-surface-2);
+    color: var(--lmc-subtle);
+    box-shadow: inset 0 0 0 1px var(--lmc-border);
+    transition: background-color 150ms var(--lmc-ease), color 150ms var(--lmc-ease);
+}
+.lmc-choice:hover .lmc-choice-icon {
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+    box-shadow: none;
+}
+.lmc-choice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+.lmc-choice-label {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.lmc-choice-hint {
+    font-size: 14px;
+    color: var(--lmc-muted);
+    line-height: 1.35;
+}
+.lmc-choice-badge {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--lmc-subtle);
+    background: var(--lmc-surface-2);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    border-radius: var(--lmc-radius-pill);
+    padding: 2px 8px;
+}
+.lmc-choice-tag {
+    position: absolute;
+    top: -9px;
+    left: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--lmc-accent);
+    border-radius: var(--lmc-radius-pill);
+    padding: 1px 8px;
+    box-shadow: var(--lmc-shadow-xs);
+}
+.lmc-choice-key {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--lmc-faint);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    border-radius: var(--lmc-radius-xs);
+    font-variant-numeric: tabular-nums;
+}
+.lmc-choice-check {
+    display: none;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--lmc-accent);
+    color: #fff;
+}
+.lmc-choice.is-suggested {
+    border-color: color-mix(in srgb, var(--lmc-accent) 55%, var(--lmc-border-strong));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--lmc-accent) 5%, var(--lmc-surface)), var(--lmc-surface));
+}
+.lmc-choice.is-suggested .lmc-choice-icon {
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+    box-shadow: none;
+}
+.lmc-choice.is-locked {
+    cursor: not-allowed;
+    background: var(--lmc-surface-2);
+    border-style: dashed;
+    box-shadow: none;
+}
+.lmc-choice.is-locked:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--lmc-border-strong);
+}
+.lmc-choice.is-locked .lmc-choice-label {
+    color: var(--lmc-muted);
+}
+.lmc-choice.is-locked .lmc-choice-icon,
+.lmc-choice.is-locked:hover .lmc-choice-icon {
+    background: transparent;
+    color: var(--lmc-faint);
+    box-shadow: inset 0 0 0 1px var(--lmc-border);
+}
+.lmc-choice[aria-checked="true"],
+.lmc-choice.is-selected {
+    border-color: var(--lmc-accent);
+    box-shadow: 0 0 0 1px var(--lmc-accent);
+    background: color-mix(in srgb, var(--lmc-accent) 6%, var(--lmc-surface));
+}
+.lmc-choice[aria-checked="true"] .lmc-choice-check,
+.lmc-choice.is-selected .lmc-choice-check {
+    display: grid;
+}
+.lmc-choice[aria-checked="true"] .lmc-choice-key,
+.lmc-choice.is-selected .lmc-choice-key {
+    display: none;
+}
+.lmc-choices.is-answered .lmc-choice {
+    cursor: default;
+    transform: none;
+}
+.lmc-choices.is-answered .lmc-choice:not(.is-selected) {
+    opacity: .45;
+    box-shadow: none;
+}
+.lmc-choices.is-answered .lmc-choice-key,
+.lmc-choices.is-answered .lmc-choice-tag {
+    display: none;
+}
+.lmc-choices.is-answered .lmc-choice:hover {
+    border-color: var(--lmc-border-strong);
+}
+.lmc-choices.is-answered .lmc-choice.is-selected:hover {
+    border-color: var(--lmc-accent);
+}
+.lmc-choice-go {
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-accent);
+    color: #fff;
+    font-weight: 600;
+    font-size: 16px;
+    text-decoration: none;
+    box-shadow: var(--lmc-highlight), var(--lmc-shadow-xs);
+}
+.lmc-choice-go:hover {
+    background: var(--lmc-accent-hover);
+    color: #fff;
+    text-decoration: none;
+}
+.lmc-choice-go::after {
+    content: "→";
+}
+.lmc-choices-foot {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+}
+/* Scale: one row of compact cards, icon over label. */
+.lmc-choices-scale .lmc-choice {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    min-height: 96px;
+    padding: 14px 8px;
+}
+.lmc-choices-scale .lmc-choice-text {
+    align-items: center;
+    flex: none;
+}
+.lmc-choices-scale .lmc-choice-label {
+    font-size: 14px;
+}
+.lmc-choices-scale .lmc-choice-key {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+}
+.lmc-choices-scale .lmc-choice-check {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+}
+/* Tiles: a grid of short options. */
+.lmc-choices-tiles .lmc-choice {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 104px;
+}
+.lmc-choices-tiles .lmc-choice-key,
+.lmc-choices-tiles .lmc-choice-check,
+.lmc-choices-tiles .lmc-choice-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+.lmc-choices-tiles .lmc-choice-badge {
+    top: auto;
+    bottom: 10px;
+}
+
+/* Entrance: cards rise in one after another. */
+.lmc-enter .lmc-choice,
+.lmc-enter .lmc-practice,
+.lmc-enter .lmc-wrapup {
+    animation: lmc-rise 320ms var(--lmc-ease) backwards;
+}
+.lmc-enter .lmc-choice:nth-child(2) {
+    animation-delay: 100ms;
+}
+.lmc-enter .lmc-choice:nth-child(3) {
+    animation-delay: 140ms;
+}
+.lmc-enter .lmc-choice:nth-child(4) {
+    animation-delay: 180ms;
+}
+.lmc-enter .lmc-choice:nth-child(5) {
+    animation-delay: 220ms;
+}
+.lmc-enter .lmc-choice:nth-child(6) {
+    animation-delay: 260ms;
+}
+
+@keyframes lmc-rise {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Practice on answer cards. */
+.lmc-practice {
+    align-self: stretch;
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    border-radius: var(--lmc-radius);
+    background: var(--lmc-surface);
+    box-shadow: var(--lmc-shadow);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.lmc-practice-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.lmc-practice-badge {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc-practice-title {
+    display: flex;
+    flex-direction: column;
+}
+.lmc-practice-title strong {
+    font-size: 16px;
+}
+.lmc-practice-title span {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--lmc-muted);
+}
+.lmc-practice-q {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+.lmc-practice-counter {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--lmc-muted);
+    margin: 0 0 4px;
+    padding: 0;
+    float: none;
+    width: auto;
+    font-variant-numeric: tabular-nums;
+}
+.lmc-practice-question {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 12px;
+}
+.lmc-practice-options {
+    display: grid;
+    gap: 8px;
+}
+.lmc-answer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    text-align: left;
+    font: inherit;
+    font-size: 16px;
+    color: var(--lmc-text);
+    background: var(--lmc-surface);
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    border-radius: var(--lmc-radius-md);
+    cursor: pointer;
+    transition: border-color 150ms var(--lmc-ease), background-color 150ms var(--lmc-ease);
+}
+.lmc-answer:hover:not(:disabled) {
+    border-color: var(--lmc-accent);
+    background: var(--lmc-accent-soft);
+}
+.lmc-answer:disabled {
+    cursor: default;
+}
+.lmc-answer-letter {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-sm);
+    background: var(--lmc-surface-2);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--lmc-subtle);
+}
+.lmc-answer-text {
+    flex: 1;
+}
+.lmc-answer-mark {
+    display: none;
+    flex: none;
+}
+.lmc-answer.is-right {
+    border-color: var(--lmc-success-line);
+    background: var(--lmc-success-soft);
+}
+.lmc-answer.is-right .lmc-answer-letter {
+    background: var(--lmc-success);
+    color: #fff;
+}
+.lmc-answer.is-right .lmc-answer-mark.is-right {
+    display: inline-flex;
+    color: var(--lmc-success-ink);
+}
+.lmc-answer.is-wrong {
+    border-color: var(--lmc-warning-line);
+    background: var(--lmc-warning-soft);
+}
+.lmc-answer.is-wrong .lmc-answer-letter {
+    background: var(--lmc-warning);
+    color: #fff;
+}
+.lmc-answer.is-wrong .lmc-answer-mark.is-wrong {
+    display: inline-flex;
+    color: var(--lmc-warning-ink);
+}
+.lmc-practice-q[data-answered] .lmc-answer:not(.is-right):not(.is-wrong) {
+    opacity: .55;
+}
+.lmc-practice-why {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-warning-soft);
+    border: var(--lmc-stroke) solid var(--lmc-warning-line);
+    color: var(--lmc-warning-ink);
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.lmc-practice-why.is-right {
+    background: var(--lmc-success-soft);
+    border-color: var(--lmc-success-line);
+    color: var(--lmc-success-ink);
+}
+.lmc-practice-why span {
+    color: var(--lmc-text);
+}
+.lmc-practice-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+.lmc-practice-foot:not(:has(:not([hidden]))) {
+    display: none;
+}
+.lmc-practice.is-answered .lmc-practice-foot {
+    display: none;
+}
+
+/* Wrap-up. */
+.lmc-wrapup {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.lmc-milestone {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border-radius: var(--lmc-radius);
+    color: var(--lmc-text);
+    background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--lmc-success) 16%, transparent), transparent 60%), var(--lmc-surface);
+    border: var(--lmc-stroke) solid var(--lmc-success-line);
+    box-shadow: var(--lmc-shadow);
+}
+.lmc-milestone > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.lmc-milestone-badge {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--lmc-success);
+    color: #fff;
+    box-shadow: 0 0 0 6px var(--lmc-success-soft);
+}
+.lmc-milestone-kind {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--lmc-success-ink);
+}
+.lmc-milestone-name {
+    font-size: 16px;
+    font-weight: 600;
+}
+.lmc-milestone-detail {
+    font-size: 14px;
+    color: var(--lmc-muted);
+}
+.lmc-wrapup-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.lmc-wrapup-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-surface);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    color: var(--lmc-muted);
+}
+.lmc-wrapup-stat strong {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: var(--lmc-text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+.lmc-wrapup-stat span {
+    font-size: 13px;
+}
+.lmc-wrapup-next {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 44px 12px 14px;
+    border-radius: var(--lmc-radius-md);
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    background: var(--lmc-surface);
+    color: var(--lmc-text);
+    text-decoration: none;
+    transition: border-color 150ms var(--lmc-ease);
+}
+.lmc-wrapup-next:hover {
+    border-color: var(--lmc-accent);
+    color: var(--lmc-text);
+    text-decoration: none;
+}
+.lmc-wrapup-next-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--lmc-muted);
+}
+.lmc-wrapup-next strong {
+    font-size: 16px;
+}
+.lmc-wrapup-next-why {
+    font-size: 14px;
+    color: var(--lmc-muted);
+}
+.lmc-wrapup-next-go {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--lmc-accent-ink);
+}
+
+/* Side-door views. */
+.lmc-view-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px 20px;
+}
+.lmc-view {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.lmc-view-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+.lmc-view-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -.01em;
+}
+.lmc-view-title:focus {
+    outline: none;
+}
+.lmc-view-ring {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border-radius: var(--lmc-radius);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    background: var(--lmc-surface);
+}
+.lmc-view-ring > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+}
+.lmc-view-percent {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--lmc-text);
+}
+.lmc-view-ring svg circle {
+    fill: none;
+    stroke-width: 8;
+}
+.lmc-ring-track {
+    stroke: var(--lmc-track);
+}
+.lmc-ring-fill {
+    stroke: var(--lmc-accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 600ms var(--lmc-ease);
+}
+.lmc-otiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.lmc-otile {
+    display: flex;
+    gap: 10px;
+    padding: 12px;
+    border-radius: var(--lmc-radius-md);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    background: var(--lmc-surface);
+}
+.lmc-otile-icon {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-sm);
+    background: var(--lmc-surface-2);
+    color: var(--lmc-faint);
+}
+.lmc-otile.is-success .lmc-otile-icon {
+    background: var(--lmc-success-soft);
+    color: var(--lmc-success-ink);
+}
+.lmc-otile.is-warning .lmc-otile-icon {
+    background: var(--lmc-warning-soft);
+    color: var(--lmc-warning-ink);
+}
+.lmc-otile.is-accent .lmc-otile-icon {
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc-otile-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+}
+.lmc-otile-body strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.lmc-otile-status {
+    font-size: 13px;
+    color: var(--lmc-muted);
+    font-variant-numeric: tabular-nums;
+}
+.lmc-otile-bar {
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--lmc-track);
+    overflow: hidden;
+}
+.lmc-otile-bar span {
+    display: block;
+    height: 100%;
+    background: var(--lmc-accent);
+    border-radius: 2px;
+}
+.lmc-otile.is-success .lmc-otile-bar span {
+    background: var(--lmc-success);
+}
+.lmc-otile-next {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--lmc-accent-ink);
+    text-decoration: none;
+}
+.lmc-view-search {
+    position: relative;
+    display: flex;
+    gap: 8px;
+}
+.lmc-view-search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--lmc-faint);
+    pointer-events: none;
+}
+.lmc-view-search input {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 12px 8px 36px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--lmc-text);
+    background: var(--lmc-surface);
+    border: var(--lmc-stroke) solid var(--lmc-control-border);
+    border-radius: var(--lmc-radius-md);
+    box-shadow: var(--lmc-shadow-xs);
+}
+.lmc-view-search input:focus {
+    outline: none;
+    border-color: var(--lmc-focus);
+    box-shadow: var(--lmc-ring);
+}
+.lmc-view-search .lmc-btn {
+    min-height: 40px;
+}
+.lmc-skilltags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.lmc-coursecards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.lmc-coursecard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--lmc-radius);
+    border: var(--lmc-stroke) solid var(--lmc-border-strong);
+    background: var(--lmc-surface);
+    color: var(--lmc-text);
+    text-decoration: none;
+    box-shadow: var(--lmc-shadow-xs);
+    transition: border-color 150ms var(--lmc-ease), transform 150ms var(--lmc-ease);
+}
+.lmc-coursecard:hover {
+    border-color: var(--lmc-accent);
+    color: var(--lmc-text);
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+.lmc-coursecard-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc-coursecard-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+}
+.lmc-coursecard-body strong {
+    font-size: 16px;
+    font-weight: 600;
+}
+.lmc-coursecard-body > span {
+    font-size: 14px;
+    color: var(--lmc-muted);
+}
+.lmc-coursecard-unlocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.lmc-coursecard-action {
+    flex: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--lmc-accent-ink);
+}
+
+@media (max-width: 560px) {
+    .lmc-journey {
+        flex-wrap: wrap;
+        padding: 8px 16px;
+        gap: 8px;
+    }
+    .lmc-path {
+        width: 100%;
+        overflow-x: auto;
+    }
+    .lmc-path-step {
+        font-size: 12px;
+        gap: 4px;
+    }
+    .lmc-path-step:not(:last-child)::after {
+        width: 8px;
+        margin: 0 6px;
+    }
+    .lmc-doors {
+        width: 100%;
+    }
+    .lmc-door {
+        flex: 1;
+        justify-content: center;
+    }
+    .lmc-choice-key {
+        display: none;
+    }
+    .lmc-chat:has(.lmc-journey),
+    .lmc-chat:has(.lmc-journey):has(.lmc-modes) {
+        height: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lmc-enter .lmc-choice,
+    .lmc-enter .lmc-practice,
+    .lmc-enter .lmc-wrapup {
+        animation: none;
+    }
+    .lmc-choice,
+    .lmc-choice:hover,
+    .lmc-coursecard:hover {
+        transition: none;
+        transform: none;
+    }
+    .lmc-ring-fill,
+    .lmc-path-dot {
+        transition: none;
+    }
+}
+
+/* Coach help levels (helplevels.php): one row per activity. */
+.lmc-hl-level {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.lmc-hl-levelhead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.lmc-hl-levelicon {
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: var(--lmc-radius-md);
+    display: grid;
+    place-items: center;
+}
+.lmc-hl-levelicon.is-success {
+    background: var(--lmc-success-soft);
+    color: var(--lmc-success-ink);
+}
+.lmc-hl-levelicon.is-warning {
+    background: var(--lmc-warning-soft);
+    color: var(--lmc-warning-ink);
+}
+.lmc-hl-levelicon.is-danger {
+    background: var(--lmc-danger-soft);
+    color: var(--lmc-danger-ink);
+}
+.lmc-hl-bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.lmc-hl-bulkhead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 240px;
+}
+.lmc-hl-bulkcontrols {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.lmc .lmc-hl-bulkcontrols .lmc-select {
+    width: auto;
+    min-width: 150px;
+}
+.lmc .lmc-hl-table .lmc-select {
+    width: 200px;
+}
+.lmc-hl-check {
+    width: 32px;
+}
+.lmc-hl-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--lmc-accent);
+    cursor: pointer;
+}
+.lmc-hl-activity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 220px;
+}
+.lmc-hl-acticon {
+    width: 24px;
+    height: 24px;
+    flex: none;
+}
+.lmc-hl-ladder {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+}
+.lmc-hl-rung {
+    width: 24px;
+    height: 4px;
+    border-radius: var(--lmc-radius-pill);
+    background: var(--lmc-track);
+}
+.lmc-hl-rung.is-on {
+    background: var(--lmc-accent);
+}
+.lmc-hl-save {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 12px 16px;
+    background: var(--lmc-surface);
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    border-radius: var(--lmc-radius);
+    box-shadow: var(--lmc-shadow);
+}
+
+/* Use your own AI (ownai.php). */
+.lmc-ownai-stephead {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+.lmc-ownai-num {
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: var(--lmc-radius-pill);
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+    font-size: 14px;
+    background: var(--lmc-accent);
+    color: #fff;
+}
+.lmc-ownai-copyrow {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.lmc .lmc-input {
+    height: 42px;
+    padding: 0 12px;
+    border: var(--lmc-stroke) solid var(--lmc-control-border);
+    border-radius: var(--lmc-radius-md);
+    background: var(--lmc-surface-2);
+    color: var(--lmc-text);
+    font: inherit;
+    font-size: 16px;
+    box-shadow: var(--lmc-shadow-xs);
+}
+.lmc .lmc-input:focus {
+    outline: none;
+    border-color: var(--lmc-accent);
+    box-shadow: var(--lmc-ring);
+}
+.lmc-ownai-url {
+    flex: 1 1 320px;
+    min-width: 0;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 14px;
+}
+.lmc-ownai-app {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.lmc-ownai-apps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+.lmc-ownai-apphead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.lmc .lmc-ownai-apphead .lmc-item-title {
+    margin: 0;
+    line-height: 1.4;
+}
+.lmc-ownai-appicon {
+    flex: 0 0 40px;
+    height: 40px;
+    border-radius: var(--lmc-radius);
+    display: grid;
+    place-items: center;
+    background: var(--lmc-accent-soft);
+    color: var(--lmc-accent-ink);
+}
+.lmc-ownai-steps {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 14px;
+    color: var(--lmc-subtle);
+    display: grid;
+    gap: 8px;
+}
+.lmc-ownai-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+}
+
+@media (max-width: 760px) {
+    .lmc .lmc-hl-table .lmc-select {
+        width: 160px;
+    }
+    .lmc-hl-bulkcontrols {
+        width: 100%;
+    }
+}
+.lmc .lmc-ls-fieldset {
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+.lmc .lmc-ls-fieldset > legend {
+    float: none;
+    width: auto;
+    margin-bottom: 8px;
+    padding: 0;
+}
+.lmc .lmc-card > .lmc-h2 + .lmc-list {
+    margin-top: 12px;
+}
+/* Same column widths in every section table, so the controls line up down the page. */
+@media (min-width: 761px) {
+    .lmc .lmc-hl-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+    .lmc .lmc-hl-table th:nth-child(1) {
+        width: 48px;
+    }
+    .lmc .lmc-hl-table th:nth-child(3),
+    .lmc .lmc-hl-table th:nth-child(4) {
+        width: 232px;
+    }
+    .lmc .lmc-hl-table th:nth-child(5) {
+        width: 150px;
+    }
+}
+
+/* Bring your own AI subscription page. */
+.lmc-byok-fieldset {
+    border: 0;
+    margin: 0 0 16px;
+    padding: 0;
+    min-width: 0;
+}
+.lmc-byok-fieldset legend {
+    float: none;
+    width: auto;
+    margin: 0 0 8px;
+    padding: 0;
+}
+.lmc-byok-products {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.lmc-byok-product {
+    position: relative;
+}
+.lmc-byok-product input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+}
+.lmc-byok-product label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    margin: 0;
+    padding: 16px;
+    cursor: pointer;
+    border: var(--lmc-stroke) solid var(--lmc-border);
+    border-radius: var(--lmc-radius);
+    background: var(--lmc-surface);
+}
+.lmc-byok-product input:checked + label {
+    border-color: var(--lmc-accent);
+    box-shadow: 0 0 0 1px var(--lmc-accent);
+    background: var(--lmc-accent-soft);
+}
+.lmc-byok-product input:focus-visible + label {
+    outline: 2px solid var(--lmc-accent);
+    outline-offset: 2px;
+}
+.lmc-byok-tier {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.lmc-byok-tier .lmc-card-head {
+    margin-bottom: 0;
+}
+.lmc-byok-tier p {
+    flex: 1;
+    margin: 0;
+}
+.lmc-byok-tier.is-recommended {
+    border-color: var(--lmc-accent);
+}
+.lmc-byok-tier .lmc-btn {
+    width: 100%;
+    justify-content: center;
+}
+.lmc-byok-note {
+    margin: 16px 0 0;
+}
+.lmc-byok-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+.lmc-byok-actions > .lmc-btn {
+    flex: 0 0 auto;
+    width: auto;
+}
+.lmc-byok-compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+    .lmc-byok-products,
+    .lmc-byok-compare {
+        grid-template-columns: 1fr;
+    }
+}

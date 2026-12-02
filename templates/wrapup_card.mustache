@@ -1,0 +1,53 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/wrapup_card
+
+    The wrap-up at the end of a session: time spent and work done today, progress now, a milestone to celebrate
+    (only an outcome or competency rated as met, or the course completed; each once) and the next step.
+
+    Example context (json):
+    {"minutes": 18, "donetoday": 2, "percent": 64, "hasnext": true,
+     "milestone": {"kind": "Outcome met", "name": "Select the right extinguisher", "detail": ""},
+     "next": {"name": "Module 3 quiz", "url": "#", "why": "Due Friday"},
+     "icons": {"award": "", "clock": "", "check": "", "trend": "", "arrow": ""} }
+}}
+<div class="lmc-wrapup" data-region="lmc-wrapup">
+    {{#milestone}}
+    <div class="lmc-milestone" role="status">
+        <span class="lmc-milestone-badge" aria-hidden="true">{{{icons.award}}}</span>
+        <div>
+            <span class="lmc-milestone-kind">{{kind}}</span>
+            <strong class="lmc-milestone-name">{{name}}</strong>
+            {{#detail}}<span class="lmc-milestone-detail">{{detail}}</span>{{/detail}}
+        </div>
+    </div>
+    {{/milestone}}
+    <div class="lmc-wrapup-stats">
+        <div class="lmc-wrapup-stat">{{{icons.clock}}}<strong>{{minutes}}</strong><span>{{#str}}wrapup_minutes, local_lmslabs_coach{{/str}}</span></div>
+        <div class="lmc-wrapup-stat">{{{icons.check}}}<strong>{{donetoday}}</strong><span>{{#str}}wrapup_done, local_lmslabs_coach{{/str}}</span></div>
+        <div class="lmc-wrapup-stat">{{{icons.trend}}}<strong>{{percent}}%</strong><span>{{#str}}wrapup_progress, local_lmslabs_coach{{/str}}</span></div>
+    </div>
+    {{#hasnext}}{{#next}}
+    <a class="lmc-wrapup-next" href="{{url}}">
+        <span class="lmc-wrapup-next-label">{{#str}}wrapup_next, local_lmslabs_coach{{/str}}</span>
+        <strong>{{name}}</strong>
+        {{#why}}<span class="lmc-wrapup-next-why">{{why}}</span>{{/why}}
+        <span class="lmc-wrapup-next-go" aria-hidden="true">{{{icons.arrow}}}</span>
+    </a>
+    {{/next}}{{/hasnext}}
+</div>

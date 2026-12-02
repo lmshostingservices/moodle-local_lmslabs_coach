@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/coach_view_skills
+
+    The coach panel's find-a-skill side door: a search box, skills to tap, and courses that teach the skill.
+
+    Example context (json):
+    {"query": "", "searched": false, "noresults": false, "suggested": true, "noresultstext": "", "hascourses": true, "hasskills": true,
+     "icons": {"back": "", "search": "", "course": "", "arrow": ""},
+     "skills": [{"name": "First aid"}],
+     "courses": [{"fullname": "Provide first aid", "url": "#", "percent": 0, "enrolled": false, "action": "Enrol",
+        "reason": "Builds CPR", "hasunlocks": true, "unlocks": [{"name": "Perform CPR"}]}]}
+}}
+<div class="lmc-view" data-region="lmc-view-skills">
+    <div class="lmc-view-head">
+        <button type="button" class="lmc-link-btn" data-action="lmc-view-close">{{{icons.back}}} {{#str}}view_back, local_lmslabs_coach{{/str}}</button>
+        <h3 class="lmc-view-title" tabindex="-1">{{#str}}view_skills, local_lmslabs_coach{{/str}}</h3>
+    </div>
+    <form class="lmc-view-search" data-region="lmc-skill-form" role="search">
+        <label class="lmc-visually-hidden" for="lmc-skill-q">{{#str}}view_skills_label, local_lmslabs_coach{{/str}}</label>
+        <span class="lmc-view-search-icon" aria-hidden="true">{{{icons.search}}}</span>
+        <input type="search" id="lmc-skill-q" maxlength="120" value="{{query}}" placeholder="{{#str}}view_skills_placeholder, local_lmslabs_coach{{/str}}">
+        <button type="submit" class="lmc-btn lmc-btn-sm">{{#str}}view_skills_go, local_lmslabs_coach{{/str}}</button>
+    </form>
+    {{#hasskills}}
+    <div class="lmc-skilltags">
+        {{#skills}}<button type="button" class="lmc-chip" data-action="lmc-skill" data-skill="{{name}}">{{name}}</button>{{/skills}}
+    </div>
+    {{/hasskills}}
+    {{#noresults}}<p class="lmc-muted lmc-small" role="status">{{noresultstext}}</p>{{/noresults}}
+    {{#suggested}}<div class="lmc-label">{{#str}}view_skills_suggested, local_lmslabs_coach{{/str}}</div>{{/suggested}}
+    {{#hascourses}}
+    <ul class="lmc-coursecards">
+        {{#courses}}
+        <li>
+            <a class="lmc-coursecard" href="{{url}}">
+                <span class="lmc-coursecard-icon" aria-hidden="true">{{{icons.course}}}</span>
+                <span class="lmc-coursecard-body">
+                    <strong>{{fullname}}</strong>
+                    {{#reason}}<span>{{reason}}</span>{{/reason}}
+                    {{#hasunlocks}}<span class="lmc-coursecard-unlocks">{{#unlocks}}<span class="lmc-pill">{{name}}</span>{{/unlocks}}</span>{{/hasunlocks}}
+                </span>
+                <span class="lmc-coursecard-action">{{action}}</span>
+            </a>
+        </li>
+        {{/courses}}
+    </ul>
+    {{/hascourses}}
+</div>

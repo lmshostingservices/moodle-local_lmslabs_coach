@@ -1,0 +1,70 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/coach_view_progress
+
+    The coach panel's progress side door: course progress as a ring, learning outcomes and competencies as tiles
+    with their status, and a way back to the chat.
+
+    Example context (json):
+    {"percent": 64, "donelabel": "9 of 14 done", "dasharray": 213.63, "dashoffset": 76.91, "distance": "5 activities to go",
+     "hastiles": true, "pageurl": "#", "next": {"name": "Module 3 quiz", "url": "#", "why": "Due Friday"}, "icons": {"back": "", "arrow": ""},
+     "tiles": [{"name": "Select the right extinguisher", "label": "Met", "tone": "is-success", "iconhtml": "",
+        "done": 3, "total": 3, "width": 100, "nextname": "", "nexturl": ""}]}
+}}
+<div class="lmc-view" data-region="lmc-view-progress">
+    <div class="lmc-view-head">
+        <button type="button" class="lmc-link-btn" data-action="lmc-view-close">{{{icons.back}}} {{#str}}view_back, local_lmslabs_coach{{/str}}</button>
+        <h3 class="lmc-view-title" tabindex="-1">{{#str}}view_progress, local_lmslabs_coach{{/str}}</h3>
+    </div>
+    <div class="lmc-view-ring">
+        <svg viewBox="0 0 80 80" width="88" height="88" aria-hidden="true">
+            <circle cx="40" cy="40" r="34" class="lmc-ring-track"/>
+            <circle cx="40" cy="40" r="34" class="lmc-ring-fill" stroke-dasharray="{{dasharray}}" stroke-dashoffset="{{dashoffset}}" transform="rotate(-90 40 40)"/>
+        </svg>
+        <div>
+            <strong class="lmc-view-percent">{{percent}}%</strong>
+            <span class="lmc-muted">{{donelabel}}</span>
+            {{#distance}}<span class="lmc-muted">{{distance}}</span>{{/distance}}
+        </div>
+    </div>
+    {{#next}}
+    <a class="lmc-wrapup-next" href="{{url}}">
+        <span class="lmc-wrapup-next-label">{{#str}}wrapup_next_now, local_lmslabs_coach{{/str}}</span>
+        <strong>{{name}}</strong>
+        {{#why}}<span class="lmc-wrapup-next-why">{{why}}</span>{{/why}}
+        <span class="lmc-wrapup-next-go" aria-hidden="true">{{{icons.arrow}}}</span>
+    </a>
+    {{/next}}
+    {{#hastiles}}
+    <div class="lmc-label">{{#str}}view_outcomes, local_lmslabs_coach{{/str}}</div>
+    <ul class="lmc-otiles">
+        {{#tiles}}
+        <li class="lmc-otile {{tone}}">
+            <span class="lmc-otile-icon" aria-hidden="true">{{{iconhtml}}}</span>
+            <div class="lmc-otile-body">
+                <strong>{{name}}</strong>
+                <span class="lmc-otile-status">{{label}}{{#total}} · {{done}}/{{total}}{{/total}}</span>
+                {{#total}}<span class="lmc-otile-bar" aria-hidden="true"><span style="width: {{width}}%"></span></span>{{/total}}
+                {{#nexturl}}<a class="lmc-otile-next" href="{{nexturl}}">{{nextname}} {{{icons.arrow}}}</a>{{/nexturl}}
+            </div>
+        </li>
+        {{/tiles}}
+    </ul>
+    {{#pageurl}}<a class="lmc-link-btn" href="{{pageurl}}">{{#str}}view_outcomes_all, local_lmslabs_coach{{/str}} {{{icons.arrow}}}</a>{{/pageurl}}
+    {{/hastiles}}
+</div>

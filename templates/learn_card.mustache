@@ -1,0 +1,78 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/learn_card
+
+    Learn with AI on the learner's coach page: their own learning habits this week and the next skills lesson.
+    Private to the learner.
+
+    Example context (json):
+    {"url": "#", "lessonsdone": 2, "lessonstotal": 7, "lessonspercent": 29, "lessonsprogress": "2 of 7 done",
+     "activedays": "Active on 3 of the last 7 days", "hashabits": true,
+     "icons": {"sparkles": "", "shield": "", "arrow": ""},
+     "habits": [{"habit": "tried", "icon": "", "label": "Tried first", "desc": "Worked it out with hints", "value": 2,
+        "unit": "days", "ison": true, "dots": [{"on": true}, {"on": false}, {"on": true}]}],
+     "next": {"key": "explain", "icon": "", "title": "Explain it back", "summary": "If you can explain it, you know it",
+        "url": "#", "minuteslabel": "2 min"} }
+}}
+<section class="lmc-card lmc-ls" aria-labelledby="lmc-ls-h">
+    <div class="lmc-card-head">
+        <div class="lmc-ls-head">
+            <span class="lmc-ls-badge" aria-hidden="true">{{{icons.sparkles}}}</span>
+            <div>
+                <h2 class="lmc-h2" id="lmc-ls-h">{{#str}}ls_card_title, local_lmslabs_coach{{/str}}</h2>
+                <p class="lmc-small lmc-muted lmc-mt-4 lmc-mb-0">{{#str}}ls_card_sub, local_lmslabs_coach{{/str}}</p>
+            </div>
+        </div>
+        <a class="lmc-btn lmc-btn-sm" href="{{url}}">{{#str}}ls_alllessons, local_lmslabs_coach{{/str}}</a>
+    </div>
+
+    <div class="lmc-ls-section-head">
+        <span class="lmc-label">{{#str}}ls_habits, local_lmslabs_coach{{/str}}</span>
+        <span class="lmc-small lmc-muted">{{#hashabits}}{{activedays}}{{/hashabits}}{{^hashabits}}{{#str}}ls_nohabits, local_lmslabs_coach{{/str}}{{/hashabits}}</span>
+    </div>
+    <ul class="lmc-ls-habits">
+        {{#habits}}
+        <li class="lmc-ls-habit {{#ison}}is-on{{/ison}}">
+            <span class="lmc-ls-habit-icon" aria-hidden="true">{{{icon}}}</span>
+            <span class="lmc-ls-habit-figure"><strong>{{value}}</strong> <small>{{unit}}</small></span>
+            <span class="lmc-ls-habit-label">{{label}}</span>
+            <span class="lmc-ls-dots" aria-hidden="true">{{#dots}}<i class="{{#on}}is-on{{/on}}"></i>{{/dots}}</span>
+        </li>
+        {{/habits}}
+    </ul>
+
+    {{#next}}
+    <a class="lmc-ls-next" href="{{url}}">
+        <span class="lmc-ls-next-icon" aria-hidden="true">{{{icon}}}</span>
+        <span class="lmc-ls-next-body">
+            <span class="lmc-label">{{#str}}ls_nextlesson, local_lmslabs_coach{{/str}} · {{minuteslabel}}</span>
+            <span class="lmc-ls-next-title">{{title}}</span>
+            <span class="lmc-item-meta">{{summary}}</span>
+        </span>
+        <span class="lmc-ls-next-go" aria-hidden="true">{{{icons.arrow}}}</span>
+    </a>
+    {{/next}}
+    {{^next}}
+    <p class="lmc-ls-alldone lmc-small">{{#str}}ls_alldone, local_lmslabs_coach{{/str}}</p>
+    {{/next}}
+    <div class="lmc-ls-progress">
+        <div class="lmc-mini-bar lmc-ls-bar" aria-hidden="true"><span style="width: {{lessonspercent}}%"></span></div>
+        <span class="lmc-small lmc-muted">{{#str}}ls_lessons, local_lmslabs_coach{{/str}}: {{lessonsprogress}}</span>
+    </div>
+    <p class="lmc-ls-private">{{{icons.shield}}} {{#str}}ls_private, local_lmslabs_coach{{/str}}</p>
+</section>

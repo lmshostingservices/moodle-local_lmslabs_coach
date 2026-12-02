@@ -1,0 +1,50 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/consent
+
+    Consent screen when a learner connects their own AI app (Claude, ChatGPT or another MCP app) to Moodle.
+
+    Example context (json):
+    {"accent": "#4f46e5", "actionurl": "https://moodle.example/local/lmslabs_coach/oauth/authorize.php", "clientname": "Claude", "verified": true, "returnhost": "claude.ai", "sitename": "Banksia Ridge", "username": "Kip Nguyen", "points": [{"text": "Read"}]}
+}}
+<div class="lmc lmc-consent" {{#accent}}style="--lmc-accent: {{accent}};"{{/accent}}>
+    <div class="lmc-card">
+        <div class="lmc-consent-logo">{{{icon}}}</div>
+        <p class="lmc-eyebrow">{{sitename}}</p>
+        <h1 class="lmc-h1 lmc-h1-sm">{{#str}}oauth_heading, local_lmslabs_coach, {{clientname}}{{/str}}</h1>
+        <p class="lmc-sub">{{#str}}oauth_signedin, local_lmslabs_coach, {{username}}{{/str}}</p>
+        <div class="lmc-consent-app">
+            {{#verified}}<span class="lmc-pill is-success">{{{shield}}} {{#str}}oauth_verified, local_lmslabs_coach{{/str}}</span>{{/verified}}
+            {{^verified}}<span class="lmc-pill is-warning">{{{shield}}} {{#str}}oauth_unverified, local_lmslabs_coach{{/str}}</span>{{/verified}}
+            <span class="lmc-small lmc-muted">{{#str}}oauth_returnsto, local_lmslabs_coach, {{returnhost}}{{/str}}</span>
+        </div>
+        <ul class="lmc-list lmc-mt-24">
+            {{#points}}
+            <li class="lmc-item"><span class="lmc-item-icon is-success">{{{check}}}</span><div class="lmc-item-body lmc-small">{{text}}</div></li>
+            {{/points}}
+        </ul>
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <div class="lmc-actions">
+                <button class="lmc-btn" type="submit" name="decision" value="deny">{{#str}}oauth_deny, local_lmslabs_coach{{/str}}</button>
+                <button class="lmc-btn lmc-btn-primary" type="submit" name="decision" value="allow">{{#str}}oauth_allow, local_lmslabs_coach{{/str}}</button>
+            </div>
+        </form>
+        <p class="lmc-small lmc-muted lmc-mt-16 lmc-mb-0">{{#str}}oauth_revoke_hint, local_lmslabs_coach{{/str}}</p>
+    </div>
+</div>
