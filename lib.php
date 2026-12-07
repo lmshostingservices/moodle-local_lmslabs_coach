@@ -31,6 +31,10 @@
  * @return void
  */
 function local_lmslabs_coach_extend_navigation_course($navigation, $course, $context) {
+    // Only link to the coach where it can run: a valid plan, and on a pilot only the chosen pilot course.
+    if (!\local_lmslabs_coach\licensing\licence::course_allowed((int) $course->id)) {
+        return;
+    }
     if (has_capability('local/lmslabs_coach:usecoach', $context) && is_enrolled($context, null, '', true)) {
         $navigation->add(
             get_string('nav_coach', 'local_lmslabs_coach'),
@@ -51,7 +55,7 @@ function local_lmslabs_coach_extend_navigation_course($navigation, $course, $con
             new pix_icon('i/settings', '')
         );
     }
-    if (has_capability('local/lmslabs_coach:viewcohort', $context)) {
+    if (has_capability('local/lmslabs_coach:viewcohort', $context) && \local_lmslabs_coach\licensing\licence::has('trainer')) {
         $navigation->add(
             get_string('nav_insights', 'local_lmslabs_coach'),
             new moodle_url('/local/lmslabs_coach/cohort.php', ['courseid' => $course->id]),

@@ -38,6 +38,36 @@ if ($fix && confirm_sesskey()) {
     redirect($PAGE->url, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
+// Connect to LMS Labs (POST only): register, or show the unlock review, or buy the confirmed unlock and register.
+$cloud = optional_param('cloud', '', PARAM_ALPHA);
+$review = null;
+if ($cloud !== '' && data_submitted() && confirm_sesskey()) {
+    if ($cloud === 'unlock' && optional_param('confirm', 0, PARAM_BOOL)) {
+        $r = \local_lmslabs_coach\local\unlock::buy(required_param('expected', PARAM_INT), required_param('sha', PARAM_ALPHANUM));
+        if (!in_array($r['outcome'], ['unlocked', 'restored', 'already'], true)) {
+            redirect($PAGE->url, get_string('cloud_unlock_failed', 'local_lmslabs_coach', s($r['outcome'] .
+                ($r['error'] ? ': ' . $r['error'] : ''))), null, \core\output\notification::NOTIFY_ERROR);
+        }
+        $cloud = 'connect';
+    }
+    if ($cloud === 'connect') {
+        $result = \local_lmslabs_coach\local\cloud::register();
+        if ($result['ok']) {
+            redirect(
+                $PAGE->url,
+                get_string('cloud_connected_now', 'local_lmslabs_coach'),
+                null,
+                \core\output\notification::NOTIFY_SUCCESS
+            );
+        }
+        if ($result['error'] === 'notunlocked') {
+            $review = \local_lmslabs_coach\local\unlock::review();
+        } else {
+            redirect($PAGE->url);
+        }
+    }
+}
+
 $checks = \local_lmslabs_coach\local\setup::checks();
 $status = \local_lmslabs_coach\licensing\licence::status();
 $sources = \local_lmslabs_coach\ai\factory::describe();
@@ -114,16 +144,62 @@ echo html_writer::div(html_writer::div(html_writer::tag(
     ['class' => 'lmc-h2']
 ) . $byokcta, 'lmc-card-head') . $slist, 'lmc-card');
 
+// Connect to the LMS Labs coach services: one-time unlock, then registration issues the plan key.
+$cloudstate = \local_lmslabs_coach\local\cloud::state();
+$str = fn(string $id, $a = null) => get_string($id, 'local_lmslabs_coach', $a);
+$body = '';
+if (!\local_lmslabs_coach\local\unlock::creds()) {
+    $body .= html_writer::tag('p', $str('cloud_nocredentials'), ['class' => 'lmc-muted lmc-small']);
+} else {
+    if (!empty($cloudstate['slug'])) {
+        $body .= html_writer::tag(
+            'p',
+            ui::badge($str('cloud_connected'), 'success') . ' ' .
+            s($str('cloud_connected_desc', userdate($cloudstate['time'], get_string('strftimedatetime', 'langconfig')))),
+            ['class' => 'lmc-small']
+        );
+    }
+    if (!empty($cloudstate['error'])) {
+        $body .= html_writer::tag('p', ui::badge($str('cloud_error'), 'danger') . ' ' .
+            s(get_string_manager()->string_exists('cloud_err_' . $cloudstate['error'], 'local_lmslabs_coach')
+                ? $str('cloud_err_' . $cloudstate['error']) : $cloudstate['error']), ['class' => 'lmc-small']);
+    }
+    if ($review) {
+        $price = (int) ($review['release']['price'] ?? 0);
+        if ($review['canbuy']) {
+            $body .= html_writer::tag('p', s($str('cloud_unlock_confirm', $price)) .
+                ($review['warning'] === 'insufficient' ? ' ' . s($str('cloud_unlock_low')) : ''), ['class' => 'lmc-small']);
+            $body .= html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]) .
+                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
+                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'cloud', 'value' => 'unlock']) .
+                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'confirm', 'value' => 1]) .
+                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'expected', 'value' => $price]) .
+                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sha',
+                    'value' => (string) $review['release']['sha']]) .
+                html_writer::tag(
+                    'button',
+                    s($str('cloud_unlock_button', $price)),
+                    ['type' => 'submit', 'class' => 'lmc-btn lmc-btn-primary lmc-btn-sm']
+                ) .
+                ' ' . html_writer::link($PAGE->url, get_string('cancel'), ['class' => 'lmc-btn lmc-btn-sm']) .
+                html_writer::end_tag('form');
+        } else {
+            $body .= html_writer::tag('p', s($str('cloud_unlock_blocked_' . $review['blocked'])), ['class' => 'lmc-small']);
+        }
+    } else {
+        $label = !empty($cloudstate['slug']) ? 'cloud_renew' : 'cloud_connect';
+        $body .= html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]) .
+            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
+            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'cloud', 'value' => 'connect']) .
+            html_writer::tag('button', s($str($label)), ['type' => 'submit', 'class' => 'lmc-btn lmc-btn-primary lmc-btn-sm']) .
+            html_writer::end_tag('form');
+    }
+}
 echo html_writer::div(
-    html_writer::tag('h2', get_string('setup_connect', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-    html_writer::tag('p', get_string('setup_connect_desc', 'local_lmslabs_coach'), ['class' => 'lmc-muted lmc-small']) .
-    html_writer::tag(
-        'pre',
-        s(json_encode(['moodle' => $CFG->wwwroot, 'webhookSecret' => '(see settings)',
-        'issuer' => \local_lmslabs_coach\oauth\server::metadata()['issuer']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)),
-        ['class' => 'lmc-card lmc-inset', 'tabindex' => 0, 'aria-label' => get_string('setup_connect', 'local_lmslabs_coach')]
-    ),
-    'lmc-card'
+    html_writer::tag('h2', $str('cloud_title'), ['class' => 'lmc-h2']) .
+    html_writer::tag('p', $str('cloud_desc'), ['class' => 'lmc-muted lmc-small']) . $body,
+    'lmc-card',
+    ['id' => 'lmslabs-connect']
 );
 echo html_writer::end_div() . html_writer::end_div();
 echo $OUTPUT->footer();

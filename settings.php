@@ -81,6 +81,20 @@ if ($hassiteconfig) {
             \local_lmslabs_coach\licensing\subscription::DEFAULT_URL,
             PARAM_URL
         ));
+        // LMS Labs Site ID and API key, only when LMS Labs Central Config (local_aiconfig) does not provide them.
+        $settings->add(new admin_setting_configtext(
+            "$plugin/lmslabssiteid",
+            get_string('lmslabssiteid', $plugin),
+            get_string('lmslabssiteid_desc', $plugin),
+            '',
+            PARAM_TEXT
+        ));
+        $settings->add(new admin_setting_configpasswordunmask(
+            "$plugin/lmslabsapikey",
+            get_string('lmslabsapikey', $plugin),
+            get_string('lmslabsapikey_desc', $plugin),
+            ''
+        ));
         $settings->add(new admin_setting_configtext(
             "$plugin/courses",
             get_string('courses', $plugin),
@@ -204,7 +218,7 @@ if ($hassiteconfig) {
             "$plugin/gatewayurl",
             get_string('gatewayurl', $plugin),
             get_string('gatewayurl_desc', $plugin),
-            'https://coach.lms-labs.com/gateway',
+            \local_lmslabs_coach\local\cloud::gateway_url(),
             PARAM_URL
         ));
         $settings->add(new admin_setting_configtext(
@@ -288,6 +302,12 @@ if ($hassiteconfig) {
             get_string('webhooksecret_desc', $plugin),
             ''
         ));
+        $settings->add(new admin_setting_configpasswordunmask(
+            "$plugin/nudgetoken",
+            get_string('nudgetoken', $plugin),
+            get_string('nudgetoken_desc', $plugin),
+            ''
+        ));
         $settings->add(new admin_setting_configcheckbox(
             "$plugin/nudgesdefault",
             get_string('nudgesdefault', $plugin),
@@ -298,7 +318,7 @@ if ($hassiteconfig) {
             "$plugin/usageurl",
             get_string('usageurl', $plugin),
             get_string('usageurl_desc', $plugin),
-            'https://coach.lms-labs.com/v1/licence/usage',
+            \local_lmslabs_coach\local\cloud::usage_url(),
             PARAM_URL
         ));
 

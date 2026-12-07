@@ -232,8 +232,20 @@ class licence {
      */
     public static function require_feature(string $feature): void {
         if (!self::has($feature)) {
-            throw new \moodle_exception('featurenotinplan', 'local_lmslabs_coach', '', $feature);
+            throw new \moodle_exception('featurenotinplan', 'local_lmslabs_coach', '', self::feature_name($feature));
         }
+    }
+
+    /**
+     * A plan feature in words people understand, for "your plan doesn't include" messages.
+     *
+     * @param string $feature
+     * @return string
+     */
+    public static function feature_name(string $feature): string {
+        $sm = get_string_manager();
+        return $sm->string_exists('feature_' . $feature, 'local_lmslabs_coach')
+            ? get_string('feature_' . $feature, 'local_lmslabs_coach') : $feature;
     }
 
     /**

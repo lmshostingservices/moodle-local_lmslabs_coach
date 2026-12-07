@@ -48,7 +48,15 @@ $PAGE->navbar->add(
 
 \local_lmslabs_coach\output\panel::appearance();
 echo $OUTPUT->header();
-\local_lmslabs_coach\licensing\licence::require_feature('assessorlog');
+if (!\local_lmslabs_coach\licensing\licence::has('assessorlog')) {
+    echo $OUTPUT->notification(get_string(
+        'featurenotinplan',
+        'local_lmslabs_coach',
+        \local_lmslabs_coach\licensing\licence::feature_name('assessorlog')
+    ), 'info');
+    echo $OUTPUT->footer();
+    exit;
+}
 $entries = \local_lmslabs_coach\local\coach_log::for_learner($userid, $courseid);
 $minutes = array_sum(array_column($entries, 'minutes'));
 $reveals = count(array_filter($entries, fn($e) => $e['reveal']));

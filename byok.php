@@ -26,7 +26,6 @@ require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
 use local_lmslabs_coach\licensing\licence;
-use local_lmslabs_coach\licensing\plans;
 use local_lmslabs_coach\licensing\subscription;
 use local_lmslabs_coach\output\icons;
 use local_lmslabs_coach\output\ui;
@@ -39,9 +38,7 @@ $action = optional_param('action', '', PARAM_ALPHA);
 switch ($action) {
     case 'subscribe':
         require_sesskey();
-        $tier = optional_param('tier', 'pro', PARAM_ALPHA);
-        $product = optional_param('product', 'coach', PARAM_ALPHA);
-        redirect(subscription::checkout_url($tier, $product));
+        redirect(subscription::checkout_url());
         break;
     case 'return':
         // Back from Stripe Checkout. No sesskey: Stripe sends the browser here. Claiming only fetches a key for this
@@ -181,39 +178,18 @@ if ($status['subscription']) {
         'lmc-card'
     );
 } else {
-    // Not subscribed: choose a plan.
-    $products = '';
-    foreach (['coach', 'all'] as $i => $product) {
-        $id = 'lmc-byok-product-' . $product;
-        $products .= html_writer::div(
-            html_writer::empty_tag('input', ['type' => 'radio', 'name' => 'product', 'value' => $product, 'id' => $id] +
-                ($i === 0 ? ['checked' => 'checked'] : [])) .
-            html_writer::tag('label', html_writer::span(get_string('byok_product_' . $product, $plugin), 'lmc-item-title') .
-                html_writer::span(get_string('byok_product_' . $product . '_desc', $plugin), 'lmc-item-meta'), ['for' => $id]),
-            'lmc-byok-product'
-        );
-    }
-    $cards = '';
-    foreach (plans::BYOK_TIERS as $tier) {
-        $plan = plans::PLANS[$tier];
-        $recommended = $tier === 'pro';
-        $cards .= html_writer::div(
-            html_writer::div(html_writer::tag('h3', get_string('plan_' . $tier, $plugin), ['class' => 'lmc-h2']) .
-                ($recommended ? ui::badge(get_string('byok_popular', $plugin), 'primary') : ''), 'lmc-card-head') .
-            html_writer::div(s($plan['learners'] ? get_string('byok_learners', $plugin, $plan['learners'])
-                : get_string('byok_learners_unlimited', $plugin)), 'lmc-figure lmc-figure-sm') .
-            html_writer::tag('p', get_string('byok_tier_' . $tier, $plugin), ['class' => 'lmc-small lmc-muted']) .
-            html_writer::tag('button', get_string('byok_subscribe', $plugin), ['type' => 'submit', 'name' => 'tier',
-                'value' => $tier, 'class' => 'lmc-btn' . ($recommended ? ' lmc-btn-primary' : '')]),
-            'lmc-card lmc-byok-tier' . ($recommended ? ' is-recommended' : '')
-        );
-    }
+    // Not subscribed: one yearly subscription for this plugin.
     $form = html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]) .
         html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'subscribe']) .
         html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
-        html_writer::tag('fieldset', html_writer::tag('legend', get_string('byok_product', $plugin), ['class' => 'lmc-label']) .
-            html_writer::div($products, 'lmc-byok-products'), ['class' => 'lmc-byok-fieldset']) .
-        html_writer::div($cards, 'lmc-grid lmc-grid-4') .
+        html_writer::div(
+            html_writer::div(html_writer::tag('h3', get_string('plan_plugin', $plugin), ['class' => 'lmc-h2']), 'lmc-card-head') .
+            html_writer::div(s(get_string('byok_price', $plugin)), 'lmc-figure lmc-figure-sm') .
+            html_writer::tag('p', get_string('byok_plugin_desc', $plugin), ['class' => 'lmc-small lmc-muted']) .
+            html_writer::tag('button', get_string('byok_subscribe', $plugin), ['type' => 'submit',
+                'class' => 'lmc-btn lmc-btn-primary']),
+            'lmc-card lmc-byok-tier is-recommended'
+        ) .
         html_writer::end_tag('form');
     echo html_writer::div(
         html_writer::tag('h2', get_string('byok_choose', $plugin), ['class' => 'lmc-h2']) .

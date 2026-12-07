@@ -218,7 +218,7 @@ foreach ($modinfo->get_section_info_all() as $section) {
             $meta[] = get_string('hl_graded', 'local_lmslabs_coach');
         }
         if ($cm->modname === 'quiz') {
-            $meta[] = $attempts ? get_string('hl_attempts', 'local_lmslabs_coach', $attempts)
+            $meta[] = $attempts ? get_string($attempts == 1 ? 'hl_attempts_one' : 'hl_attempts', 'local_lmslabs_coach', $attempts)
                 : get_string('hl_attempts_unlimited', 'local_lmslabs_coach');
         }
         $name = $cm->get_formatted_name();

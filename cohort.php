@@ -45,7 +45,11 @@ $PAGE->set_heading(format_string($course->fullname));
 \local_lmslabs_coach\output\panel::appearance();
 echo $OUTPUT->header();
 if (!\local_lmslabs_coach\licensing\licence::has('trainer')) {
-    echo $OUTPUT->notification(get_string('featurenotinplan', 'local_lmslabs_coach', 'trainer'), 'info');
+    echo $OUTPUT->notification(get_string(
+        'featurenotinplan',
+        'local_lmslabs_coach',
+        \local_lmslabs_coach\licensing\licence::feature_name('trainer')
+    ), 'info');
     echo $OUTPUT->footer();
     exit;
 }

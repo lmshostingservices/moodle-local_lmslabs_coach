@@ -35,6 +35,9 @@ class plans {
         'rto' => ['learners' => 500, 'courses' => 0, 'price' => 599,
             'features' => ['coach', 'cards', 'nudges', 'practice', 'trainer', 'providers', 'manager', 'assessorlog',
                 'evidence']],
+        // Single-plugin Bring your own AI subscription (US$500 a year): Pro features and seats.
+        'plugin' => ['learners' => 250, 'courses' => 0, 'price' => 0,
+            'features' => ['coach', 'cards', 'nudges', 'practice', 'trainer', 'providers']],
         'enterprise' => ['learners' => 0, 'courses' => 0, 'price' => 1200,
             'features' => ['coach', 'cards', 'nudges', 'practice', 'trainer', 'providers', 'manager', 'assessorlog',
                 'evidence', 'sso', 'multisite']],
@@ -43,8 +46,8 @@ class plans {
     /** @var int Days a Bring your own AI subscription key keeps working after its period ends. */
     const BYOK_GRACE_DAYS = 14;
 
-    /** @var string[] Yearly Bring your own AI tiers, sold through the licence server's Stripe checkout. */
-    const BYOK_TIERS = ['starter', 'pro', 'rto', 'enterprise'];
+    /** @var string The Bring your own AI product the licence server sells for this plugin. */
+    const BYOK_PRODUCT = 'local_lmslabs_coach';
 
     /** @var int Pilot length in days. */
     const PILOT_DAYS = 30;

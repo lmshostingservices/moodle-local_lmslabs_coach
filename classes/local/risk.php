@@ -53,8 +53,11 @@ class risk {
             $flags[] = self::flag('belowpass', null);
         }
         if (empty($l['lastaccess']) || $now - $l['lastaccess'] > self::INACTIVE_DAYS * DAYSECS) {
-            $days = empty($l['lastaccess']) ? null : (int) floor(($now - $l['lastaccess']) / DAYSECS);
-            $flags[] = self::flag('inactive', $days);
+            if (empty($l['lastaccess'])) {
+                $flags[] = self::flag('inactive', null, 'inactive_never');
+            } else {
+                $flags[] = self::flag('inactive', (int) floor(($now - $l['lastaccess']) / DAYSECS));
+            }
         }
         if (!empty($l['oldestopenattempt']) && $now - $l['oldestopenattempt'] > self::STUCK_DAYS * DAYSECS) {
             $flags[] = self::flag('stuck', null);
@@ -84,12 +87,13 @@ class risk {
      *
      * @param string $code
      * @param mixed $a
+     * @param string|null $label String to use for the label instead of the one named after the code.
      * @return array
      */
-    protected static function flag(string $code, $a): array {
+    protected static function flag(string $code, $a, ?string $label = null): array {
         return [
             'code' => $code,
-            'label' => get_string('risk_' . $code, 'local_lmslabs_coach', $a),
+            'label' => get_string('risk_' . ($label ?? $code), 'local_lmslabs_coach', $a),
             'rule' => get_string('risk_' . $code . '_rule', 'local_lmslabs_coach'),
         ];
     }

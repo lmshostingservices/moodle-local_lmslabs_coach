@@ -118,8 +118,10 @@ foreach ($list as $r) {
     $body .= html_writer::div(get_string('reports_question', $plugin), 'lmc-label');
     $body .= html_writer::div(s($r->question), 'lmc-msg lmc-msg-user', ['style' => 'max-width:none;margin:4px 0 12px']);
     $body .= html_writer::div(get_string('reports_reply', $plugin), 'lmc-label');
-    $body .= html_writer::div(format_text($r->reply, FORMAT_MARKDOWN, ['context' => context_course::instance($r->courseid),
-        'filter' => false]), 'lmc-msg lmc-msg-coach', ['style' => 'max-width:none;margin:4px 0 12px',
+    $body .= html_writer::div(\local_lmslabs_coach\output\reply::html(
+        (string) $r->reply,
+        context_course::instance($r->courseid)
+    ), 'lmc-msg lmc-msg-coach', ['style' => 'max-width:none;margin:4px 0 12px',
         'data-ai-generated' => 'true']);
     if ((string) $r->comment !== '') {
         $body .= html_writer::div(get_string('reports_comment', $plugin), 'lmc-label');

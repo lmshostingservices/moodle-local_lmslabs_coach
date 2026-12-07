@@ -210,14 +210,27 @@ final class byok_test extends \advanced_testcase {
         $this->assertTrue(subscription::install($this->key(['id' => 'lic_new'])));
     }
 
+    /**
+     * The single-plugin Bring your own AI key (plan "plugin") is a valid plan with Pro features.
+     */
+    public function test_single_plugin_subscription_key(): void {
+        $this->use_key($this->key(['plan' => 'plugin']));
+        $status = licence::status();
+        $this->assertTrue($status['valid']);
+        $this->assertSame('plugin', $status['plan']);
+        $this->assertSame(250, $status['learners']);
+        $this->assertTrue(licence::has('nudges'));
+        $this->assertTrue(licence::byok_allowed());
+    }
+
     public function test_checkout_then_claim(): void {
         set_config('licencekey', '', 'local_lmslabs_coach');
-        $url = subscription::checkout_url('rto', 'all');
+        $url = subscription::checkout_url();
         $secret = get_config('local_lmslabs_coach', 'byokclaim');
         $this->assertSame(64, strlen($secret));
         $this->assertSame(hash('sha256', $secret), $url->get_param('claim'));
-        $this->assertSame('all', $url->get_param('product'));
-        $this->assertSame('rto', $url->get_param('tier'));
+        $this->assertSame('local_lmslabs_coach', $url->get_param('product'));
+        $this->assertNull($url->get_param('tier'));
         $this->assertSame(subscription::site(), $url->get_param('site'));
         $this->assertStringStartsWith(subscription::DEFAULT_URL . '/v1/checkout', $url->out(false));
 

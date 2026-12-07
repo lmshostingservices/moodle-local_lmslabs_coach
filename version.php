@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_lmslabs_coach';
-$plugin->version   = 2026120100;
-$plugin->release   = '0.5.2';
-$plugin->maturity  = MATURITY_BETA;
+$plugin->version   = 2026120700;
+$plugin->release   = '0.5.4';
+$plugin->maturity  = MATURITY_STABLE;
 $plugin->requires  = 2022112800; // Moodle 4.1 LTS.
 $plugin->supported = [401, 503];

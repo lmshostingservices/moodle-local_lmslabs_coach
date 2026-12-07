@@ -304,7 +304,7 @@ class panel {
                 $cards .= choices::render($sets[$extras['setid']], $extras['setid']);
             }
             $out[] = ['user' => $turn[0],
-                'html' => format_text($turn[1], FORMAT_MARKDOWN, ['context' => $context]),
+                'html' => reply::html((string) $turn[1], $context),
                 'turnid' => (string) ($turn[2] ?? ''),
                 'reported' => isset($turn[2]) && !empty($reported[$turn[2]]),
                 'cardhtml' => $cards];

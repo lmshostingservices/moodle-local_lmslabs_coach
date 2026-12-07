@@ -177,5 +177,29 @@ function xmldb_local_lmslabs_coach_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026112800, 'local', 'lmslabs_coach');
     }
+    if ($oldversion < 2026120200) {
+        // The coach services moved into lms-labs.com/coach (coach.lms-labs.com was never deployed). Addresses still on
+        // the old defaults follow them; custom addresses stay.
+        $old = \local_lmslabs_coach\local\cloud::OLD_HOST;
+        $moves = [
+            'gatewayurl' => [$old . '/gateway', \local_lmslabs_coach\local\cloud::gateway_url()],
+            'usageurl' => [$old . '/v1/licence/usage', \local_lmslabs_coach\local\cloud::usage_url()],
+        ];
+        foreach ($moves as $name => [$from, $to]) {
+            $url = (string) get_config('local_lmslabs_coach', $name);
+            if ($url === '' || rtrim($url, '/') === $from) {
+                set_config($name, $to, 'local_lmslabs_coach');
+            }
+        }
+        $connector = (string) get_config('local_lmslabs_coach', 'connectorurl');
+        if (str_starts_with($connector, $old . '/')) {
+            set_config(
+                'connectorurl',
+                \local_lmslabs_coach\local\cloud::BASE . substr($connector, strlen($old)),
+                'local_lmslabs_coach'
+            );
+        }
+        upgrade_plugin_savepoint(true, 2026120200, 'local', 'lmslabs_coach');
+    }
     return true;
 }

@@ -22,9 +22,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// phpcs:disable moodle.Files.RequireLogin.Missing
+// phpcs:disable moodle.Files.RequireLogin.Missing,moodle.Commenting.InlineComment.NotCapital
 define('NO_MOODLE_COOKIES', true);
 define('AJAX_SCRIPT', true);
+// pipeline-no-login: public OAuth discovery document read by AI apps before any user signs in.
 require(__DIR__ . '/../../../config.php');
 
 header('Access-Control-Allow-Origin: *');

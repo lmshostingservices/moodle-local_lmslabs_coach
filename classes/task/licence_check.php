@@ -43,6 +43,12 @@ class licence_check extends \core\task\scheduled_task {
     public function execute() {
         global $CFG;
         require_once($CFG->libdir . '/filelib.php');
+        // A plan key from the LMS Labs coach services renews itself while the unlock stands.
+        if (\local_lmslabs_coach\local\cloud::renewal_due()) {
+            $renewed = \local_lmslabs_coach\local\cloud::register();
+            mtrace('LMS Labs coach services: ' .
+                ($renewed['ok'] ? 'plan key renewed' : 'renewal failed (' . $renewed['error'] . ')'));
+        }
         $remote = \local_lmslabs_coach\licensing\subscription::check();
         if ($remote) {
             mtrace("Bring your own AI subscription: {$remote['state']}");

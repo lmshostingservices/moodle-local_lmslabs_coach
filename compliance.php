@@ -54,7 +54,11 @@ $PAGE->set_heading($category->get_formatted_name());
 \local_lmslabs_coach\output\panel::appearance();
 echo $OUTPUT->header();
 if (!\local_lmslabs_coach\licensing\licence::has('manager')) {
-    echo $OUTPUT->notification(get_string('featurenotinplan', 'local_lmslabs_coach', 'manager'), 'info');
+    echo $OUTPUT->notification(get_string(
+        'featurenotinplan',
+        'local_lmslabs_coach',
+        \local_lmslabs_coach\licensing\licence::feature_name('manager')
+    ), 'info');
     echo $OUTPUT->footer();
     exit;
 }

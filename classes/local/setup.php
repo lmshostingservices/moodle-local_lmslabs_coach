@@ -157,8 +157,9 @@ class setup {
                 'ok' => !$broad, 'fix' => 'broadrest'],
             ['title' => $str('check_service'), 'detail' => $str('check_service_desc'), 'ok' => $service && $service->enabled,
                 'fix' => 'service'],
-            ['title' => $str('check_pilotcourse'), 'detail' => $str('check_pilotcourse_desc'),
-                'ok' => !$pilot || (int) get_config('local_lmslabs_coach', 'pilotcourseid') > 0, 'fix' => 'pilotcourse'],
+            // Only a pilot is limited to one course, so paid plans don't see this check.
+            ...($pilot ? [['title' => $str('check_pilotcourse'), 'detail' => $str('check_pilotcourse_desc'),
+                'ok' => (int) get_config('local_lmslabs_coach', 'pilotcourseid') > 0, 'fix' => 'pilotcourse']] : []),
             ['title' => $str('check_https'), 'detail' => $str('check_https_desc'), 'ok' => $https, 'fix' => ''],
             ['title' => $str('check_logs'), 'detail' => $str('check_logs_desc'), 'ok' => $logs, 'fix' => ''],
             ['title' => $str('check_sodium'), 'detail' => $str('check_sodium_desc'),

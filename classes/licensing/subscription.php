@@ -136,19 +136,17 @@ class subscription {
     }
 
     /**
-     * Where to send an admin to subscribe. Makes a fresh claim secret, so the key can be fetched without pasting.
+     * Where to send an admin to subscribe: the one yearly Bring your own AI subscription for this plugin. Makes a
+     * fresh claim secret, so the key can be fetched without pasting.
      *
-     * @param string $tier One of plans::BYOK_TIERS.
-     * @param string $product coach, or all for every LMS Labs plugin.
      * @return \moodle_url
      */
-    public static function checkout_url(string $tier, string $product = 'coach'): \moodle_url {
+    public static function checkout_url(): \moodle_url {
         $secret = bin2hex(random_bytes(32));
         set_config('byokclaim', $secret, 'local_lmslabs_coach');
         return new \moodle_url(self::server() . '/v1/checkout', [
             'site' => self::site(),
-            'product' => $product === 'all' ? 'all' : 'coach',
-            'tier' => in_array($tier, plans::BYOK_TIERS, true) ? $tier : 'pro',
+            'product' => plans::BYOK_PRODUCT,
             'claim' => hash('sha256', $secret),
             'return' => (new \moodle_url('/local/lmslabs_coach/byok.php', ['action' => 'return']))->out(false),
         ]);

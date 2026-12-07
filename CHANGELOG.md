@@ -1,5 +1,19 @@
 # LMS Labs Completion Coach Changelog
 
+## 0.5.4 (2026-12-07)
+
+- Store release of the 0.5.3 work. The four OAuth endpoints now carry the release pipeline's login-free marker, so the store build passes its checks. No functional changes.
+
+## 0.5.3 (2026-12-02)
+
+- Connect to LMS Labs: a new card on the setup check page unlocks Completion Coach for the site with LMS Labs credits (once, after you confirm the price), then connects it to the LMS Labs coach services at lms-labs.com/coach. Connecting sets the plan key, the "Use your own AI" connector address and the nudge service address and secret. The plan key renews itself each day it is within 30 days of expiry, while the unlock stands.
+- The AI credits gateway and usage reporting now default to lms-labs.com/coach. Sites still on the old coach.lms-labs.com defaults move on upgrade; custom addresses are left alone.
+- New settings: LMS Labs Site ID and API key (only needed without LMS Labs Central Config), and an optional nudge service token.
+- Bring your own AI: the page now offers the one yearly subscription LMS Labs sells for this plugin (US$500 a year), instead of the old Starter/Pro/RTO/Enterprise tiers, which were never put on sale. A key from it gives Pro features for up to 250 active learners.
+- Security: saved chat history and the trainer's reported-reply view now show stored AI replies through the same filter as live replies, so an injected image or off-site link can't load when a page is reopened.
+- Fixes from the Moodle 5.3 live test: learners who never visited show "Never visited" instead of "Inactive ($a) days"; "your plan doesn't include" messages name the feature in words; the assessor log shows a notice instead of an error on plans without it; course menu links appear only where the plan (or pilot course) allows; "1 attempt" is singular; the pilot-course check is hidden on paid plans.
+- Marked stable.
+
 ## 0.5.2 (2026-11-28)
 
 - Bring your own AI licences are now checked with the LMS Labs production signing key, against the licence server at https://lms-labs.com/licence. Sites still on the old default address move to the new one on upgrade; a custom address is left alone.

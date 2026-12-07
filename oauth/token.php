@@ -22,9 +22,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// phpcs:disable moodle.Files.RequireLogin.Missing
+// phpcs:disable moodle.Files.RequireLogin.Missing,moodle.Commenting.InlineComment.NotCapital
 define('NO_MOODLE_COOKIES', true);
 define('AJAX_SCRIPT', true);
+// pipeline-no-login: OAuth token endpoint; the client authenticates with its own code or refresh token.
 require(__DIR__ . '/../../../config.php');
 
 use local_lmslabs_coach\oauth\server;
