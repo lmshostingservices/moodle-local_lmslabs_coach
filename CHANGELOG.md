@@ -1,5 +1,9 @@
 # LMS Labs Completion Coach Changelog
 
+## 0.5.5 (2026-12-07)
+
+- Training Pathways facts and deadlines keep working with Training Pathways 1.1.1 and later, which renamed its database tables. Older Training Pathways versions keep working too. Nothing to do after upgrading.
+
 ## 0.5.4 (2026-12-07)
 
 - Store release of the 0.5.3 work. The four OAuth endpoints now carry the release pipeline's login-free marker, so the store build passes its checks. No functional changes.

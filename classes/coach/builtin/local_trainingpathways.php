@@ -25,6 +25,25 @@ namespace local_lmslabs_coach\coach\builtin;
  */
 class local_trainingpathways extends base {
     /**
+     * Full name of a Training Pathways table.
+     *
+     * Training Pathways 1.1.1 renamed its tables from local_tp_* to local_trainingpathways_*;
+     * older installs keep the old names.
+     *
+     * @param string $name Table name without its prefix, e.g. 'assignments'.
+     * @return string
+     */
+    private static function tp(string $name): string {
+        global $DB;
+        static $prefix = null;
+        if ($prefix === null) {
+            $prefix = $DB->get_manager()->table_exists('local_trainingpathways_assignments') ?
+                'local_trainingpathways_' : 'local_tp_';
+        }
+        return $prefix . $name;
+    }
+
+    /**
      * Facts.
      *
      * @param int $courseid
@@ -34,10 +53,10 @@ class local_trainingpathways extends base {
     public function get_snapshot_facts(int $courseid, int $userid): array {
         global $DB;
         $rows = $DB->get_records_sql("SELECT a.id, p.name, a.targetdate
-              FROM {local_tp_assignments} a
-              JOIN {local_tp_pathways} p ON p.id = a.pathwayid
-              JOIN {local_tp_stages} s ON s.pathwayid = p.id
-              JOIN {local_tp_tasks} t ON t.stageid = s.id
+              FROM {" . self::tp('assignments') . "} a
+              JOIN {" . self::tp('pathways') . "} p ON p.id = a.pathwayid
+              JOIN {" . self::tp('stages') . "} s ON s.pathwayid = p.id
+              JOIN {" . self::tp('tasks') . "} t ON t.stageid = s.id
              WHERE a.userid = ? AND a.status = 'active' AND p.status = 'active' AND t.courseid = ?
           ORDER BY a.targetdate ASC", [$userid, $courseid]);
         $facts = [];
@@ -66,9 +85,9 @@ class local_trainingpathways extends base {
     public function get_next_steps(int $courseid, int $userid): array {
         global $DB;
         $target = (int) $DB->get_field_sql("SELECT MIN(a.targetdate)
-              FROM {local_tp_assignments} a
-              JOIN {local_tp_stages} s ON s.pathwayid = a.pathwayid
-              JOIN {local_tp_tasks} t ON t.stageid = s.id
+              FROM {" . self::tp('assignments') . "} a
+              JOIN {" . self::tp('stages') . "} s ON s.pathwayid = a.pathwayid
+              JOIN {" . self::tp('tasks') . "} t ON t.stageid = s.id
              WHERE a.userid = ? AND a.status = 'active' AND a.targetdate > 0 AND t.courseid = ?", [$userid, $courseid]);
         if (
             !$target || $target > time() + 14 * DAYSECS
