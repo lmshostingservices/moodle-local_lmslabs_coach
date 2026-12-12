@@ -1,0 +1,47 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/aiact_features
+
+    EU AI Act classification of each coach feature, as a scrollable table.
+
+    Example context (json):
+    {"rows": [{"name": "Chat", "aihtml": "<span class=\"lmc-pill is-accent\">Yes</span>",
+     "tierhtml": "<span class=\"lmc-pill is-warning\">Transparency</span>", "why": "Talks to learners"}]}
+}}
+<div class="lmc-scroll" tabindex="0" role="region" aria-label="{{#str}}aiact_class_title, local_lmslabs_coach{{/str}}">
+    <table class="lmc-table">
+        <thead>
+            <tr>
+                <th>{{#str}}aiact_col_feature, local_lmslabs_coach{{/str}}</th>
+                <th>{{#str}}aiact_col_ai, local_lmslabs_coach{{/str}}</th>
+                <th>{{#str}}aiact_col_class, local_lmslabs_coach{{/str}}</th>
+                <th>{{#str}}aiact_col_why, local_lmslabs_coach{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr>
+                <td><strong>{{name}}</strong></td>
+                <td>{{{aihtml}}}</td>
+                <td>{{{tierhtml}}}</td>
+                <td class="lmc-small lmc-muted">{{why}}</td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</div>

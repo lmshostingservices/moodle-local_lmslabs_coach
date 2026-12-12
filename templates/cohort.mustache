@@ -1,0 +1,124 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/cohort
+
+    Trainer insights: headline tiles, learners with progress, section heat map and risk flags, hardest questions and
+    the marking queue. Flag and badge HTML is rendered by the coach's badge template.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "tiles": [{"label": "Learners", "figure": "12", "foothtml": ""}],
+     "toolbarhtml": "", "haslearners": true, "sectionnames": "Week 1", "learners": [{"initials": "SL", "fullname": "Sam Learner", "logurl": "", "percent": 40,
+     "grade": "70%", "heatlabel": "Week 1: 40%", "heat": [{"style": "", "title": "Week 1: 40%"}], "lastvisit": "2 days",
+     "flagshtml": "", "suggestion": ""}], "questions": [], "hasquestions": false, "quizlinks": [],
+     "hasquizlinks": false, "marking": [], "hasmarking": false, "targeticon": "", "clockicon": "", "shieldicon": ""}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{#str}}insights_eyebrow, local_lmslabs_coach{{/str}}</p>
+        <h1 class="lmc-h1">{{#str}}insights_title, local_lmslabs_coach{{/str}}</h1>
+        <p class="lmc-sub">{{#str}}insights_sub, local_lmslabs_coach{{/str}}</p>
+    </div></header>
+    <div class="lmc-grid lmc-grid-4 lmc-mb-16">
+        {{#tiles}}{{> local_lmslabs_coach/tile }}{{/tiles}}
+    </div>
+    <div class="lmc-card">
+        <div class="lmc-card-head">
+            <div>
+                <h2 class="lmc-h2">{{#str}}cohort_heading, local_lmslabs_coach{{/str}}</h2>
+                <div class="lmc-small lmc-muted lmc-mt-4">{{#str}}risk_rules_note, local_lmslabs_coach{{/str}}</div>
+            </div>
+            <div class="lmc-toolbar">{{{toolbarhtml}}}</div>
+        </div>
+        {{#haslearners}}
+        <div class="lmc-scroll" tabindex="0" role="region" aria-label="{{#str}}insights_title, local_lmslabs_coach{{/str}}">
+            <table class="lmc-table">
+                <thead><tr>
+                    <th>{{#str}}learner, local_lmslabs_coach{{/str}}</th>
+                    <th>{{#str}}progress, local_lmslabs_coach{{/str}}</th>
+                    <th class="num">{{#str}}stat_grade, local_lmslabs_coach{{/str}}</th>
+                    <th title="{{sectionnames}}">{{#str}}sections, local_lmslabs_coach{{/str}}</th>
+                    <th>{{#str}}lastvisit, local_lmslabs_coach{{/str}}</th>
+                    <th>{{#str}}flags, local_lmslabs_coach{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#learners}}
+                    <tr>
+                        <td>{{#logurl}}<a href="{{logurl}}">{{/logurl}}<span class="lmc-avatar">{{initials}}</span>{{fullname}}{{#logurl}}</a>{{/logurl}}</td>
+                        <td><span class="lmc-mini-bar"><span style="width: {{percent}}%"></span></span>{{percent}}%</td>
+                        <td class="num">{{grade}}</td>
+                        <td><div class="lmc-heat" role="img" aria-label="{{heatlabel}}">{{#heat}}<span{{#style}} style="{{style}}"{{/style}} title="{{title}}"></span>{{/heat}}</div></td>
+                        <td>{{lastvisit}}</td>
+                        <td>{{{flagshtml}}}{{#suggestion}}<div class="lmc-small lmc-muted lmc-mt-4">{{suggestion}}</div>{{/suggestion}}</td>
+                    </tr>
+                    {{/learners}}
+                </tbody>
+            </table>
+        </div>
+        {{/haslearners}}
+        {{^haslearners}}<div class="lmc-empty">{{#str}}nolearners, local_lmslabs_coach{{/str}}</div>{{/haslearners}}
+    </div>
+    <div class="lmc-grid lmc-grid-auto lmc-mt-16">
+        <div class="lmc-card">
+            <h2 class="lmc-h2 lmc-mb-16">{{#str}}difficulty_heading, local_lmslabs_coach{{/str}}</h2>
+            {{#hasquestions}}
+            <ul class="lmc-list">
+                {{#questions}}
+                <li class="lmc-item">
+                    <span class="lmc-item-icon is-warning">{{{targeticon}}}</span>
+                    <div class="lmc-item-body">
+                        <div class="lmc-item-title">{{title}}</div>
+                        <div class="lmc-item-meta">{{meta}}{{#sectionurl}} · <a href="{{sectionurl}}">{{section}}</a>{{/sectionurl}}</div>
+                    </div>
+                    {{{badgehtml}}}
+                </li>
+                {{/questions}}
+            </ul>
+            {{/hasquestions}}
+            {{^hasquestions}}<div class="lmc-muted lmc-small">{{#str}}nodifficulty, local_lmslabs_coach{{/str}}</div>{{/hasquestions}}
+            {{#hasquizlinks}}
+            <div class="lmc-section">
+                <div class="lmc-label">{{#str}}qlinks_link, local_lmslabs_coach{{/str}}</div>
+                <div class="lmc-suggestions lmc-suggestions-flush">
+                    {{#quizlinks}}<a href="{{url}}" class="lmc-chip">{{{bookicon}}} {{name}}</a>{{/quizlinks}}
+                </div>
+            </div>
+            {{/hasquizlinks}}
+        </div>
+        <div class="lmc-card">
+            <h2 class="lmc-h2 lmc-mb-16">{{#str}}marking_heading, local_lmslabs_coach{{/str}}</h2>
+            {{#hasmarking}}
+            <ul class="lmc-list">
+                {{#marking}}
+                <li class="lmc-item">
+                    <span class="lmc-item-icon">{{{clockicon}}}</span>
+                    <div class="lmc-item-body">
+                        <div class="lmc-item-title"><a href="{{url}}">{{fullname}}</a></div>
+                        <div class="lmc-item-meta">{{activity}}</div>
+                    </div>
+                    {{{badgehtml}}}
+                </li>
+                {{/marking}}
+            </ul>
+            {{/hasmarking}}
+            {{^hasmarking}}<div class="lmc-muted lmc-small">{{#str}}nomarking, local_lmslabs_coach{{/str}}</div>{{/hasmarking}}
+        </div>
+    </div>
+    <p class="lmc-small lmc-muted lmc-mt-24">{{{shieldicon}}} {{#str}}insights_privacy, local_lmslabs_coach{{/str}}</p>
+</div>
+</div>

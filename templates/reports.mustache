@@ -1,0 +1,73 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/reports
+
+    Reported AI replies: status tabs, then one card per report with the question, the reply, the learner's comment
+    and the resolve or reopen form. The reply HTML was filtered on the server before it got here.
+
+    Example context (json):
+    {"tabs": [{"url": "https://example.com/?status=open", "text": "Open", "current": true}], "empty": false,
+     "checkicon": "", "actionurl": "https://example.com/reports.php", "sesskey": "abc", "retention": "Kept 90 days.",
+     "reports": [{"id": 1, "focus": false, "reasonhtml": "", "statushtml": "", "meta": "Sam, WS1", "question": "Why?",
+     "replyhtml": "<p>Because</p>", "comment": "", "hascomment": false, "open": true, "resolvedby": "",
+     "resolution": ""}]}
+}}
+<div class="lmc-tabs-row lmc-mb-16">
+    {{#tabs}}<a href="{{url}}" class="lmc-btn lmc-btn-sm{{#current}} lmc-btn-primary{{/current}}"{{#current}} aria-current="page"{{/current}}>{{text}}</a>{{/tabs}}
+</div>
+{{#empty}}
+<div class="lmc-card lmc-empty">
+    <div class="lmc-item-icon is-success">{{{checkicon}}}</div>
+    <h2 class="lmc-h2">{{#str}}reports_none, local_lmslabs_coach{{/str}}</h2>
+    <p>{{#str}}reports_none_desc, local_lmslabs_coach{{/str}}</p>
+</div>
+{{/empty}}
+{{#reports}}
+<section class="lmc-card lmc-mb-16{{#focus}} lmc-report-focus{{/focus}}" id="report-{{id}}">
+    <div class="lmc-report-head">{{{reasonhtml}}} {{{statushtml}}} <span class="lmc-small lmc-muted lmc-report-meta">{{meta}}</span></div>
+    <div class="lmc-label">{{#str}}reports_question, local_lmslabs_coach{{/str}}</div>
+    <div class="lmc-msg lmc-msg-user lmc-report-msg">{{question}}</div>
+    <div class="lmc-label">{{#str}}reports_reply, local_lmslabs_coach{{/str}}</div>
+    <div class="lmc-msg lmc-msg-coach lmc-report-msg" data-ai-generated="true">{{{replyhtml}}}</div>
+    {{#hascomment}}
+    <div class="lmc-label">{{#str}}reports_comment, local_lmslabs_coach{{/str}}</div>
+    <p class="lmc-report-comment lmc-report-msg">{{comment}}</p>
+    {{/hascomment}}
+    {{#open}}
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="reportid" value="{{id}}">
+        <input type="hidden" name="action" value="resolve">
+        <label for="lmc-res-{{id}}" class="lmc-label">{{#str}}reports_resolution, local_lmslabs_coach{{/str}}</label>
+        <textarea name="resolution" id="lmc-res-{{id}}" rows="2" maxlength="1000" class="form-control lmc-report-input" placeholder="{{#str}}reports_resolution_hint, local_lmslabs_coach{{/str}}"></textarea>
+        <button type="submit" class="lmc-btn lmc-btn-primary lmc-btn-sm">{{#str}}reports_resolve, local_lmslabs_coach{{/str}}</button>
+    </form>
+    {{/open}}
+    {{^open}}
+    <div class="lmc-label">{{resolvedby}}</div>
+    <p class="lmc-report-comment lmc-report-msg">{{resolution}}</p>
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="reportid" value="{{id}}">
+        <input type="hidden" name="action" value="reopen">
+        <button type="submit" class="lmc-btn lmc-btn-sm">{{#str}}reports_reopen, local_lmslabs_coach{{/str}}</button>
+    </form>
+    {{/open}}
+</section>
+{{/reports}}
+<p class="lmc-small lmc-muted">{{retention}}</p>

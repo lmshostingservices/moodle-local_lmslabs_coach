@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/questionlinks
+
+    Link each quiz question to the section or activity that teaches it, so the coach can point learners there.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "quizname": "Hazard Quiz", "hasquestions": true,
+     "actionurl": "https://example.com/questionlinks.php", "sesskey": "abc", "backurl": "https://example.com/cohort.php",
+     "questions": [{"id": 5, "slot": 1, "name": "PPE", "preview": "Which PPE...", "suggestion": "", "bookicon": "",
+     "badgehtml": "", "selecthtml": ""}]}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{{quizname}}}</p>
+        <h1 class="lmc-h1">{{#str}}qlinks_title, local_lmslabs_coach{{/str}}</h1>
+        <p class="lmc-sub">{{#str}}qlinks_sub, local_lmslabs_coach{{/str}}</p>
+    </div></header>
+    {{#hasquestions}}
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <section class="lmc-card">
+            <ul class="lmc-list">
+                {{#questions}}
+                <li class="lmc-item lmc-qlink" id="q{{id}}">
+                    <span class="lmc-qnum">Q{{slot}}</span>
+                    <div class="lmc-item-body">
+                        <div class="lmc-item-title">{{{name}}}</div>
+                        <div class="lmc-item-meta">{{preview}}</div>
+                        {{#suggestion}}<div class="lmc-item-meta lmc-muted">{{{bookicon}}} {{suggestion}}</div>{{/suggestion}}
+                    </div>
+                    {{{badgehtml}}}
+                    {{{selecthtml}}}
+                </li>
+                {{/questions}}
+            </ul>
+        </section>
+        <div class="lmc-actions lmc-mt-16">
+            <a href="{{backurl}}" class="lmc-btn">{{#str}}qlinks_back, local_lmslabs_coach{{/str}}</a>
+            <button type="submit" class="lmc-btn lmc-btn-primary">{{#str}}qlinks_save, local_lmslabs_coach{{/str}}</button>
+        </div>
+    </form>
+    {{/hasquestions}}
+    {{^hasquestions}}
+    <div class="lmc-card"><p class="lmc-sub">{{#str}}qlinks_empty, local_lmslabs_coach{{/str}}</p></div>
+    {{/hasquestions}}
+</div>
+</div>

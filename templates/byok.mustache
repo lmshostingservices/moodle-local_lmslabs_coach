@@ -1,0 +1,86 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/byok
+
+    Bring your own AI: subscription status, subscribe or manage, and own AI compared with LMS Labs credits.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "noticehtml": "", "statehtml": "", "when": "", "plan": "Pilot",
+     "learners": "Up to 25 learners", "aisource": "LMS Labs credits", "checked": "", "subscription": false,
+     "manageurl": "https://example.com", "refreshurl": "https://example.com", "refreshicon": "",
+     "actionurl": "https://example.com/byok.php", "sesskey": "abc", "claimurl": "",
+     "compare": [{"title": "Your own AI", "points": [{"text": "Your key", "iconhtml": ""}]}]}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{#str}}pluginname, local_lmslabs_coach{{/str}}</p>
+        <h1 class="lmc-h1">{{#str}}byok_title, local_lmslabs_coach{{/str}}</h1>
+        <p class="lmc-sub">{{#str}}byok_sub, local_lmslabs_coach{{/str}}</p>
+    </div></header>
+    {{{noticehtml}}}
+    <div class="lmc-grid lmc-grid-3 lmc-mb-16">
+        <div class="lmc-card"><div class="lmc-label">{{#str}}byok_tile_status, local_lmslabs_coach{{/str}}</div><div class="lmc-figure lmc-figure-sm">{{{statehtml}}}</div><div class="lmc-small lmc-muted">{{when}}</div></div>
+        <div class="lmc-card"><div class="lmc-label">{{#str}}tile_plan, local_lmslabs_coach{{/str}}</div><div class="lmc-figure lmc-figure-sm">{{plan}}</div><div class="lmc-small lmc-muted">{{learners}}</div></div>
+        <div class="lmc-card"><div class="lmc-label">{{#str}}tile_ai, local_lmslabs_coach{{/str}}</div><div class="lmc-figure lmc-figure-sm">{{aisource}}</div><div class="lmc-small lmc-muted">{{checked}}</div></div>
+    </div>
+    {{#subscription}}
+    <div class="lmc-card">
+        <h2 class="lmc-h2">{{#str}}byok_manage_title, local_lmslabs_coach{{/str}}</h2>
+        <p class="lmc-muted">{{#str}}byok_manage_desc, local_lmslabs_coach{{/str}}</p>
+        <div class="lmc-actions lmc-byok-actions">
+            <a href="{{manageurl}}" class="lmc-btn lmc-btn-primary">{{#str}}byok_manage, local_lmslabs_coach{{/str}}</a>
+            <a href="{{refreshurl}}" class="lmc-btn">{{{refreshicon}}}{{#str}}byok_refresh, local_lmslabs_coach{{/str}}</a>
+        </div>
+    </div>
+    {{/subscription}}
+    {{^subscription}}
+    <div class="lmc-card">
+        <h2 class="lmc-h2">{{#str}}byok_choose, local_lmslabs_coach{{/str}}</h2>
+        <p class="lmc-muted lmc-mb-16">{{#str}}byok_choose_desc, local_lmslabs_coach{{/str}}</p>
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="action" value="subscribe">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <div class="lmc-card lmc-byok-tier is-recommended">
+                <div class="lmc-card-head"><h3 class="lmc-h2">{{#str}}plan_plugin, local_lmslabs_coach{{/str}}</h3></div>
+                <div class="lmc-figure lmc-figure-sm">{{#str}}byok_price, local_lmslabs_coach{{/str}}</div>
+                <p class="lmc-small lmc-muted">{{#str}}byok_plugin_desc, local_lmslabs_coach{{/str}}</p>
+                <button type="submit" class="lmc-btn lmc-btn-primary">{{#str}}byok_subscribe, local_lmslabs_coach{{/str}}</button>
+            </div>
+        </form>
+        <p class="lmc-small lmc-muted lmc-byok-note">{{#str}}byok_pricenote, local_lmslabs_coach{{/str}}</p>
+    </div>
+    {{#claimurl}}
+    <div class="lmc-card">
+        <p class="lmc-muted">{{#str}}byok_paidalready, local_lmslabs_coach{{/str}}</p>
+        <a href="{{claimurl}}" class="lmc-btn">{{#str}}byok_claimnow, local_lmslabs_coach{{/str}}</a>
+    </div>
+    {{/claimurl}}
+    {{/subscription}}
+    <div class="lmc-grid lmc-byok-compare lmc-mt-16">
+        {{#compare}}
+        <div class="lmc-card">
+            <h3 class="lmc-h2 lmc-mb-8">{{title}}</h3>
+            <ul class="lmc-list">
+                {{#points}}<li class="lmc-check"><span class="lmc-item-icon is-success">{{{iconhtml}}}</span><span class="lmc-item-body">{{{text}}}</span></li>{{/points}}
+            </ul>
+        </div>
+        {{/compare}}
+    </div>
+</div>
+</div>

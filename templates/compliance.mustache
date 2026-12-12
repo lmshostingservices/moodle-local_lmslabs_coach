@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/compliance
+
+    Team compliance for a course category: headline tiles, then each course with one row per team and a stacked bar.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "sub": "Courses in Safety", "switcherhtml": "",
+     "tiles": [{"label": "Compliance rate", "figure": "80%", "foot": "8 of 10"}], "empty": false,
+     "courses": [{"url": "https://example.com/course/view.php?id=2", "name": "Work Safely", "hasteams": true,
+     "teams": [{"team": "Team A", "barlabel": "Complete: 1", "parts": [{"class": "is-complete", "width": 50,
+     "title": "Complete: 1"}], "rate": "50%", "complete": 1, "inprogress": 1, "notstarted": 0, "expiringhtml": "–"}]}]}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{#str}}compliance_eyebrow, local_lmslabs_coach{{/str}}</p>
+        <h1 class="lmc-h1">{{#str}}compliance_title, local_lmslabs_coach{{/str}}</h1>
+        <p class="lmc-sub">{{{sub}}}</p>
+    </div>{{{switcherhtml}}}</header>
+    <div class="lmc-grid lmc-grid-4 lmc-mb-16">
+        {{#tiles}}{{> local_lmslabs_coach/tile }}{{/tiles}}
+    </div>
+    {{#empty}}<div class="lmc-card"><div class="lmc-empty">{{#str}}compliance_empty, local_lmslabs_coach{{/str}}</div></div>{{/empty}}
+    {{#courses}}
+    <div class="lmc-card lmc-mb-16">
+        <div class="lmc-card-head">
+            <h2 class="lmc-h2"><a href="{{url}}">{{{name}}}</a></h2>
+            <div class="lmc-legend lmc-small lmc-muted">
+                <span><span class="lmc-dot is-complete"></span>{{#str}}compliance_complete, local_lmslabs_coach{{/str}}</span>
+                <span><span class="lmc-dot is-progress"></span>{{#str}}compliance_inprogress, local_lmslabs_coach{{/str}}</span>
+                <span><span class="lmc-dot is-none"></span>{{#str}}compliance_notstarted, local_lmslabs_coach{{/str}}</span>
+            </div>
+        </div>
+        {{#hasteams}}
+        <div class="lmc-scroll" tabindex="0" role="region" aria-label="{{#str}}compliance_title, local_lmslabs_coach{{/str}}">
+            <table class="lmc-table">
+                <thead><tr>
+                    <th>{{#str}}compliance_team, local_lmslabs_coach{{/str}}</th>
+                    <th>{{#str}}progress, local_lmslabs_coach{{/str}}</th>
+                    <th class="num">{{#str}}compliance_ratecol, local_lmslabs_coach{{/str}}</th>
+                    <th class="num">{{#str}}compliance_complete, local_lmslabs_coach{{/str}}</th>
+                    <th class="num">{{#str}}compliance_inprogress, local_lmslabs_coach{{/str}}</th>
+                    <th class="num">{{#str}}compliance_notstarted, local_lmslabs_coach{{/str}}</th>
+                    <th class="num">{{#str}}compliance_expiring, local_lmslabs_coach{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#teams}}
+                    <tr>
+                        <td>{{team}}</td>
+                        <td><span class="lmc-stack" role="img" aria-label="{{barlabel}}">{{#parts}}<span class="lmc-stack-part {{class}}" style="width:{{width}}%" title="{{title}}"></span>{{/parts}}</span></td>
+                        <td class="num">{{rate}}</td>
+                        <td class="num">{{complete}}</td>
+                        <td class="num">{{inprogress}}</td>
+                        <td class="num">{{notstarted}}</td>
+                        <td class="num">{{{expiringhtml}}}</td>
+                    </tr>
+                    {{/teams}}
+                </tbody>
+            </table>
+        </div>
+        {{/hasteams}}
+        {{^hasteams}}<div class="lmc-empty">{{#str}}nolearners, local_lmslabs_coach{{/str}}</div>{{/hasteams}}
+    </div>
+    {{/courses}}
+    <p class="lmc-small lmc-muted">{{#str}}compliance_privacy, local_lmslabs_coach{{/str}}</p>
+</div>
+</div>

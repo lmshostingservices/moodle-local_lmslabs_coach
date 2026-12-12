@@ -1,0 +1,168 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/ownai
+
+    "Use your own AI" page: connect an AI app, what it can and can't do, how the learner likes to learn, connected apps.
+    Icons arrive pre-rendered from the pix API.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "enabled": true, "connector": "https://lms-labs.com/coach/mcp",
+     "hasconnector": true, "copyicon": "", "lockicon": "", "apps": [{"title": "Claude", "plan": "Any paid plan",
+     "iconhtml": "", "steps": [{"text": "Open Settings"}]}], "hasapps": true, "cans": [{"text": "Your own work",
+     "iconhtml": ""}], "cants": [{"text": "Other learners", "iconhtml": ""}], "actionurl": "https://example.com/ownai.php",
+     "sesskey": "abc", "chunks": [{"name": "chunk", "value": "short", "id": "c1", "checked": true, "iconhtml": "",
+     "label": "Short", "hint": "5 minutes"}], "formats": [], "switches": [], "privateicon": "",
+     "connections": [{"name": "Claude", "meta": "Since 1 Dec", "iconhtml": "", "disconnecturl": "https://example.com",
+     "arialabel": "Disconnect Claude"}], "hasconnections": true}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page lmc-ownai">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{#str}}pluginname, local_lmslabs_coach{{/str}}</p>
+        <h1 class="lmc-h1">{{#str}}ownai_title, local_lmslabs_coach{{/str}}</h1>
+        <p class="lmc-sub">{{#str}}ownai_sub, local_lmslabs_coach{{/str}}</p>
+    </div></header>
+
+    {{^enabled}}
+    <div class="lmc-card lmc-mb-16"><div class="lmc-item">
+        <span class="lmc-item-icon">{{{lockicon}}}</span>
+        <div class="lmc-item-body">
+            <div class="lmc-item-title">{{#str}}ownai_off_title, local_lmslabs_coach{{/str}}</div>
+            <div class="lmc-item-meta">{{#str}}ownai_off, local_lmslabs_coach{{/str}}</div>
+        </div>
+    </div></div>
+    {{/enabled}}
+    {{#enabled}}
+    <section class="lmc-card lmc-mb-16">
+        <div class="lmc-ownai-stephead">
+            <span class="lmc-ownai-num" aria-hidden="true">1</span>
+            <div class="lmc-flex-1">
+                <h2 class="lmc-h2">{{#str}}ownai_step_address, local_lmslabs_coach{{/str}}</h2>
+                <p class="lmc-small lmc-muted lmc-mb-8">{{#str}}ownai_step_address_desc, local_lmslabs_coach{{/str}}</p>
+                {{#hasconnector}}
+                <div class="lmc-ownai-copyrow">
+                    <input type="text" readonly="readonly" value="{{connector}}" id="lmc-ownai-url" class="lmc-input lmc-ownai-url"
+                        aria-label="{{#str}}ownai_address, local_lmslabs_coach{{/str}}">
+                    <button type="button" class="lmc-btn" data-lmc-copy="lmc-ownai-url"
+                        data-lmc-copied="{{#str}}ownai_copied, local_lmslabs_coach{{/str}}">{{{copyicon}}}<span class="lmc-copy-label">{{#str}}ownai_copy, local_lmslabs_coach{{/str}}</span></button>
+                </div>
+                {{/hasconnector}}
+                {{^hasconnector}}
+                <div class="lmc-small lmc-muted">{{#str}}ownai_noaddress, local_lmslabs_coach{{/str}}</div>
+                {{/hasconnector}}
+            </div>
+        </div>
+    </section>
+    <section class="lmc-mb-16">
+        <div class="lmc-ownai-stephead lmc-mb-16">
+            <span class="lmc-ownai-num" aria-hidden="true">2</span>
+            <div class="lmc-flex-1">
+                <h2 class="lmc-h2">{{#str}}ownai_step_app, local_lmslabs_coach{{/str}}</h2>
+                <p class="lmc-small lmc-muted lmc-mb-0">{{#str}}ownai_step_app_desc, local_lmslabs_coach{{/str}}</p>
+            </div>
+        </div>
+        {{#hasapps}}
+        <div class="lmc-ownai-apps">
+            {{#apps}}
+            <div class="lmc-card lmc-ownai-app">
+                <div class="lmc-ownai-apphead">
+                    <span class="lmc-ownai-appicon">{{{iconhtml}}}</span>
+                    <div class="lmc-item-body">
+                        <h3 class="lmc-item-title">{{title}}</h3>
+                        <div class="lmc-item-meta">{{{plan}}}</div>
+                    </div>
+                </div>
+                <ol class="lmc-ownai-steps">
+                    {{#steps}}<li>{{{text}}}</li>{{/steps}}
+                </ol>
+            </div>
+            {{/apps}}
+        </div>
+        {{/hasapps}}
+        {{^hasapps}}
+        <div class="lmc-small lmc-muted">{{#str}}ownai_noapps, local_lmslabs_coach{{/str}}</div>
+        {{/hasapps}}
+    </section>
+    {{/enabled}}
+
+    <div class="lmc-grid lmc-cols-2 lmc-mb-16">
+        <div class="lmc-card">
+            <h2 class="lmc-h2">{{#str}}ownai_can, local_lmslabs_coach{{/str}}</h2>
+            <ul class="lmc-list">
+                {{#cans}}
+                <li class="lmc-item"><span class="lmc-item-icon is-success">{{{iconhtml}}}</span><div class="lmc-item-body lmc-small">{{{text}}}</div></li>
+                {{/cans}}
+            </ul>
+        </div>
+        <div class="lmc-card">
+            <h2 class="lmc-h2">{{#str}}ownai_cant, local_lmslabs_coach{{/str}}</h2>
+            <ul class="lmc-list">
+                {{#cants}}
+                <li class="lmc-item"><span class="lmc-item-icon is-danger">{{{iconhtml}}}</span><div class="lmc-item-body lmc-small">{{{text}}}</div></li>
+                {{/cants}}
+            </ul>
+        </div>
+    </div>
+
+    <section class="lmc-card lmc-mb-16" id="style">
+        <h2 class="lmc-h2">{{#str}}style_heading, local_lmslabs_coach{{/str}}</h2>
+        <p class="lmc-small lmc-muted">{{#str}}style_desc, local_lmslabs_coach{{/str}}</p>
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="style">
+            <fieldset class="lmc-ls-fieldset">
+                <legend class="lmc-label">{{#str}}style_chunk, local_lmslabs_coach{{/str}}</legend>
+                <div class="lmc-choices lmc-choices-tiles lmc-ownai-choices">
+                    {{#chunks}}{{> local_lmslabs_coach/style_choice }}{{/chunks}}
+                </div>
+            </fieldset>
+            <fieldset class="lmc-ls-fieldset lmc-mt-16">
+                <legend class="lmc-label">{{#str}}style_format, local_lmslabs_coach{{/str}}</legend>
+                <div class="lmc-choices lmc-choices-tiles lmc-ownai-choices">
+                    {{#formats}}{{> local_lmslabs_coach/style_choice }}{{/formats}}
+                </div>
+            </fieldset>
+            <div class="lmc-mt-16">
+                {{#switches}}<div class="lmc-check">{{> local_lmslabs_coach/switch }}</div>{{/switches}}
+            </div>
+            <div class="lmc-actions lmc-mt-16">
+                <span class="lmc-small lmc-muted lmc-flex-1">{{{privateicon}}} {{#str}}style_private, local_lmslabs_coach{{/str}}</span>
+                <button type="submit" class="lmc-btn lmc-btn-primary">{{#str}}savechanges{{/str}}</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="lmc-card" id="apps">
+        <h2 class="lmc-h2">{{#str}}ownai_connected, local_lmslabs_coach{{/str}}</h2>
+        {{#hasconnections}}
+        <ul class="lmc-list">
+            {{#connections}}
+            <li class="lmc-item">
+                <span class="lmc-item-icon">{{{iconhtml}}}</span>
+                <div class="lmc-item-body"><div class="lmc-item-title">{{name}}</div><div class="lmc-item-meta">{{meta}}</div></div>
+                <a href="{{disconnecturl}}" class="lmc-btn lmc-btn-sm lmc-btn-danger" aria-label="{{arialabel}}">{{#str}}ownai_disconnect, local_lmslabs_coach{{/str}}</a>
+            </li>
+            {{/connections}}
+        </ul>
+        {{/hasconnections}}
+        {{^hasconnections}}
+        <div class="lmc-small lmc-muted">{{#str}}ownai_none, local_lmslabs_coach{{/str}}</div>
+        {{/hasconnections}}
+    </section>
+</div>
+</div>

@@ -1,0 +1,109 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/helplevels
+
+    Help levels: what each level means, a bulk change bar, then one table per section with each activity's level,
+    help ceiling and whether the coach may show its material.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "coursename": "Work Safely", "levels": [{"iconhtml": "", "variant": "success",
+     "title": "Full help", "count": "3 activities", "desc": "Explains"}], "actionurl": "https://example.com", "sesskey": "abc",
+     "layersicon": "", "bulklevelhtml": "<select id=\"lmc-hl-bulklevel\"></select>",
+     "bulkceilinghtml": "<select id=\"lmc-hl-bulkceiling\"></select>",
+     "bulkmaterialhtml": "<select id=\"lmc-hl-bulkmaterial\"></select>", "hassections": true,
+     "sections": [{"name": "Week 1", "rows": [{"cmid": 4, "selectlabel": "Select Quiz", "iconurl": "https://example.com/i.svg",
+     "namehtml": "Quiz", "hiddenhtml": "", "meta": "Quiz", "levelhtml": "", "ceilinghtml": "", "ladder": [{"on": true,
+     "title": "Ask"}], "materialhtml": ""}]}], "summary": "2 capped"}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page lmc-hl">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{{coursename}}}</p>
+        <h1 class="lmc-h1">{{#str}}hl_title, local_lmslabs_coach{{/str}}</h1>
+        <p class="lmc-sub">{{#str}}hl_sub, local_lmslabs_coach{{/str}}</p>
+    </div></header>
+    <div class="lmc-grid lmc-grid-3 lmc-mb-16">
+        {{#levels}}
+        <div class="lmc-card lmc-hl-level">
+            <div class="lmc-hl-levelhead">
+                <span class="lmc-hl-levelicon is-{{variant}}">{{{iconhtml}}}</span>
+                <div class="lmc-item-body"><div class="lmc-item-title">{{title}}</div><div class="lmc-item-meta">{{count}}</div></div>
+            </div>
+            <p class="lmc-small lmc-muted lmc-mb-0">{{{desc}}}</p>
+        </div>
+        {{/levels}}
+    </div>
+    <form method="post" action="{{actionurl}}" id="lmc-hl-form">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        {{! Pressing Enter in the form saves the table, not the bulk change below. }}
+        <button type="submit" name="action" value="save" class="lmc-visually-hidden" tabindex="-1" aria-hidden="true">{{#str}}savechanges{{/str}}</button>
+        <div class="lmc-card lmc-hl-bulk lmc-mb-16">
+            <div class="lmc-hl-bulkhead">
+                <span class="lmc-item-icon">{{{layersicon}}}</span>
+                <div class="lmc-item-body">
+                    <div class="lmc-item-title">{{#str}}hl_bulk, local_lmslabs_coach{{/str}}</div>
+                    <div class="lmc-item-meta">{{#str}}hl_bulk_desc, local_lmslabs_coach{{/str}}</div>
+                </div>
+            </div>
+            <div class="lmc-hl-bulkcontrols">
+                <label for="lmc-hl-bulklevel" class="lmc-label">{{#str}}hl_level, local_lmslabs_coach{{/str}}</label>{{{bulklevelhtml}}}
+                <label for="lmc-hl-bulkceiling" class="lmc-label">{{#str}}hl_ceiling, local_lmslabs_coach{{/str}}</label>{{{bulkceilinghtml}}}
+                <label for="lmc-hl-bulkmaterial" class="lmc-label">{{#str}}hl_material, local_lmslabs_coach{{/str}}</label>{{{bulkmaterialhtml}}}
+                <button type="submit" name="action" value="bulk" class="lmc-btn lmc-btn-sm">{{#str}}hl_bulk_apply, local_lmslabs_coach{{/str}}</button>
+            </div>
+        </div>
+        {{#sections}}
+        <section class="lmc-card lmc-mb-16">
+            <h2 class="lmc-h2 lmc-mb-8">{{{name}}}</h2>
+            <div class="lmc-scroll">
+                <table class="lmc-table lmc-hl-table">
+                    <thead><tr>
+                        <th class="lmc-hl-check"></th>
+                        <th>{{#str}}activity{{/str}}</th>
+                        <th>{{#str}}hl_level, local_lmslabs_coach{{/str}}</th>
+                        <th>{{#str}}hl_ceiling, local_lmslabs_coach{{/str}}</th>
+                        <th>{{#str}}hl_material, local_lmslabs_coach{{/str}}</th>
+                    </tr></thead>
+                    <tbody>
+                        {{#rows}}
+                        <tr id="cm{{cmid}}">
+                            <td class="lmc-hl-check"><input type="checkbox" name="sel[{{cmid}}]" value="1" class="lmc-hl-sel" aria-label="{{selectlabel}}"></td>
+                            <td><div class="lmc-hl-activity">
+                                <img src="{{iconurl}}" alt="" class="lmc-hl-acticon">
+                                <div class="lmc-item-body"><div class="lmc-item-title">{{{namehtml}}} {{{hiddenhtml}}}</div><div class="lmc-item-meta">{{meta}}</div></div>
+                            </div></td>
+                            <td>{{{levelhtml}}}</td>
+                            <td>{{{ceilinghtml}}}<div class="lmc-hl-ladder" aria-hidden="true">{{#ladder}}<span class="lmc-hl-rung{{#on}} is-on{{/on}}" title="{{title}}"></span>{{/ladder}}</div></td>
+                            <td>{{{materialhtml}}}</td>
+                        </tr>
+                        {{/rows}}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {{/sections}}
+        {{#hassections}}
+        <div class="lmc-actions lmc-hl-save">
+            <div class="lmc-small lmc-muted lmc-flex-1">{{summary}}</div>
+            <button type="submit" name="action" value="save" class="lmc-btn lmc-btn-primary">{{#str}}savechanges{{/str}}</button>
+        </div>
+        {{/hassections}}
+        {{^hassections}}<div class="lmc-card"><p class="lmc-sub">{{#str}}hl_empty, local_lmslabs_coach{{/str}}</p></div>{{/hassections}}
+    </form>
+</div>
+</div>

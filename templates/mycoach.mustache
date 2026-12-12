@@ -1,0 +1,84 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/mycoach
+
+    "My coach" page: the learner's nudge settings, notes the coach keeps, and connected AI apps.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "actionurl": "https://example.com/mycoach.php", "sesskey": "abc",
+     "switches": [{"name": "enabled", "id": "lmc-sw-1", "checked": true, "label": "Send me nudges", "help": ""}],
+     "quietstarthtml": "", "quietendhtml": "", "maxhtml": "",
+     "notes": [{"title": "Fractions", "note": "Practise common denominators", "iconhtml": "", "deleteurl": "https://example.com",
+     "deleteicon": "", "arialabel": "Delete note Fractions"}], "hasnotes": true,
+     "connected": false, "ownaiurl": "https://example.com/ownai.php", "disconnecturl": "https://example.com"}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{#str}}pluginname, local_lmslabs_coach{{/str}}</p>
+        <h1 class="lmc-h1">{{#str}}mycoach, local_lmslabs_coach{{/str}}</h1>
+        <p class="lmc-sub">{{#str}}mycoach_sub, local_lmslabs_coach{{/str}}</p>
+    </div></header>
+    <div class="lmc-grid lmc-grid-auto">
+        <div class="lmc-card">
+            <h2 class="lmc-h2">{{#str}}nudges_heading, local_lmslabs_coach{{/str}}</h2>
+            <p class="lmc-muted lmc-small">{{#str}}nudges_desc, local_lmslabs_coach{{/str}}</p>
+            <form method="post" action="{{actionurl}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="action" value="prefs">
+                {{#switches}}<div class="lmc-check">{{> local_lmslabs_coach/switch }}</div>{{/switches}}
+                <div class="lmc-check"><div class="lmc-field lmc-field-stack">
+                    <span>{{#str}}pref_quiet, local_lmslabs_coach{{/str}}</span>{{{quietstarthtml}}}<span>{{#str}}pref_quiet_to, local_lmslabs_coach{{/str}}</span>{{{quietendhtml}}}
+                </div></div>
+                <div class="lmc-check"><div class="lmc-field">
+                    <span>{{#str}}pref_max, local_lmslabs_coach{{/str}}</span>{{{maxhtml}}}
+                </div></div>
+                <button type="submit" class="lmc-btn lmc-btn-primary lmc-mt-8">{{#str}}savechanges{{/str}}</button>
+            </form>
+        </div>
+        <div class="lmc-card">
+            <h2 class="lmc-h2">{{#str}}notes_heading, local_lmslabs_coach{{/str}}</h2>
+            <p class="lmc-muted lmc-small">{{#str}}notes_desc, local_lmslabs_coach{{/str}}</p>
+            {{#hasnotes}}
+            <ul class="lmc-list">
+                {{#notes}}
+                <li class="lmc-item">
+                    <span class="lmc-item-icon">{{{iconhtml}}}</span>
+                    <div class="lmc-item-body"><div class="lmc-item-title">{{title}}</div><div class="lmc-item-meta">{{note}}</div></div>
+                    <a href="{{deleteurl}}" class="lmc-btn lmc-btn-sm lmc-btn-ghost lmc-btn-icon lmc-btn-danger" title="{{#str}}delete{{/str}}" aria-label="{{arialabel}}">{{{deleteicon}}}</a>
+                </li>
+                {{/notes}}
+            </ul>
+            {{/hasnotes}}
+            {{^hasnotes}}<div class="lmc-muted lmc-small">{{#str}}notes_empty, local_lmslabs_coach{{/str}}</div>{{/hasnotes}}
+        </div>
+    </div>
+    <div class="lmc-card lmc-mt-16">
+        <div class="lmc-card-head lmc-mb-0">
+            <div>
+                <h2 class="lmc-h2">{{#str}}connections_heading, local_lmslabs_coach{{/str}}</h2>
+                <p class="lmc-muted lmc-small lmc-mt-4 lmc-mb-0">{{#connected}}{{#str}}connections_on, local_lmslabs_coach{{/str}}{{/connected}}{{^connected}}{{#str}}connections_off, local_lmslabs_coach{{/str}}{{/connected}}</p>
+            </div>
+            <div class="lmc-actions">
+                <a href="{{ownaiurl}}" class="lmc-btn">{{#str}}ownai_manage, local_lmslabs_coach{{/str}}</a>
+                {{#connected}}<a href="{{disconnecturl}}" class="lmc-btn lmc-btn-danger">{{#str}}disconnect, local_lmslabs_coach{{/str}}</a>{{/connected}}
+            </div>
+        </div>
+    </div>
+</div>
+</div>

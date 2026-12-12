@@ -1,0 +1,96 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/setupcheck
+
+    Setup check: plan and AI tiles, site checks with one-click fixes, AI sources, and Connect to LMS Labs.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "plan": "Pilot", "planfoothtml": "", "active": 3, "learners": "25",
+     "overagehtml": "", "aisource": "LMS Labs credits", "checks": [{"ok": true, "iconhtml": "", "title": "Web services",
+     "detail": "On", "fixurl": ""}], "sources": [{"ok": true, "iconhtml": "", "title": "LMS Labs", "detail": "Ready"}],
+     "byokurl": "", "lockicon": "", "actionurl": "https://example.com/setupcheck.php", "sesskey": "abc",
+     "nocredentials": false, "connectedhtml": "", "errorhtml": "", "review": false, "canbuy": false, "confirm": "",
+     "price": 0, "sha": "", "buylabel": "", "blocked": "", "connectlabel": "Connect to LMS Labs"}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{#str}}pluginname, local_lmslabs_coach{{/str}}</p>
+        <h1 class="lmc-h1">{{#str}}setup_title, local_lmslabs_coach{{/str}}</h1>
+        <p class="lmc-sub">{{#str}}setup_sub, local_lmslabs_coach{{/str}}</p>
+    </div></header>
+    <div class="lmc-grid lmc-grid-3 lmc-mb-16">
+        <div class="lmc-card"><div class="lmc-label">{{#str}}tile_plan, local_lmslabs_coach{{/str}}</div><div class="lmc-figure">{{plan}}</div><div class="lmc-small lmc-muted">{{{planfoothtml}}}</div></div>
+        <div class="lmc-card"><div class="lmc-label">{{#str}}tile_active, local_lmslabs_coach{{/str}}</div><div class="lmc-figure">{{active}}<small>/ {{learners}}</small></div>{{{overagehtml}}}</div>
+        <div class="lmc-card"><div class="lmc-label">{{#str}}tile_ai, local_lmslabs_coach{{/str}}</div><div class="lmc-figure lmc-figure-sm">{{aisource}}</div></div>
+    </div>
+    <div class="lmc-card">
+        <h2 class="lmc-h2 lmc-mb-8">{{#str}}setup_checks, local_lmslabs_coach{{/str}}</h2>
+        {{#checks}}
+        <div class="lmc-check">
+            <span class="lmc-item-icon {{#ok}}is-success{{/ok}}{{^ok}}is-warning{{/ok}}">{{{iconhtml}}}</span>
+            <div class="lmc-item-body"><div class="lmc-item-title">{{title}}</div><div class="lmc-item-meta">{{detail}}</div></div>
+            {{#fixurl}}<a href="{{fixurl}}" class="lmc-btn lmc-btn-primary lmc-btn-sm">{{#str}}fixit, local_lmslabs_coach{{/str}}</a>{{/fixurl}}
+        </div>
+        {{/checks}}
+    </div>
+    <div class="lmc-card">
+        <div class="lmc-card-head">
+            <h2 class="lmc-h2">{{#str}}setup_ai, local_lmslabs_coach{{/str}}</h2>
+            {{#byokurl}}<a href="{{byokurl}}" class="lmc-btn lmc-btn-sm">{{{lockicon}}}{{#str}}setup_byok_cta, local_lmslabs_coach{{/str}}</a>{{/byokurl}}
+        </div>
+        {{#sources}}
+        <div class="lmc-check">
+            <span class="lmc-item-icon{{#ok}} is-success{{/ok}}">{{{iconhtml}}}</span>
+            <div class="lmc-item-body"><div class="lmc-item-title">{{title}}</div><div class="lmc-item-meta">{{detail}}</div></div>
+        </div>
+        {{/sources}}
+    </div>
+    <div class="lmc-card" id="lmslabs-connect">
+        <h2 class="lmc-h2">{{#str}}cloud_title, local_lmslabs_coach{{/str}}</h2>
+        <p class="lmc-muted lmc-small">{{#str}}cloud_desc, local_lmslabs_coach{{/str}}</p>
+        {{#nocredentials}}<p class="lmc-muted lmc-small">{{#str}}cloud_nocredentials, local_lmslabs_coach{{/str}}</p>{{/nocredentials}}
+        {{^nocredentials}}
+        {{#connectedhtml}}<p class="lmc-small">{{{connectedhtml}}}</p>{{/connectedhtml}}
+        {{#errorhtml}}<p class="lmc-small">{{{errorhtml}}}</p>{{/errorhtml}}
+        {{#review}}
+        {{#canbuy}}
+        <p class="lmc-small">{{confirm}}</p>
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="cloud" value="unlock">
+            <input type="hidden" name="confirm" value="1">
+            <input type="hidden" name="expected" value="{{price}}">
+            <input type="hidden" name="sha" value="{{sha}}">
+            <button type="submit" class="lmc-btn lmc-btn-primary lmc-btn-sm">{{buylabel}}</button>
+            <a href="{{actionurl}}" class="lmc-btn lmc-btn-sm">{{#str}}cancel{{/str}}</a>
+        </form>
+        {{/canbuy}}
+        {{^canbuy}}<p class="lmc-small">{{blocked}}</p>{{/canbuy}}
+        {{/review}}
+        {{^review}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="cloud" value="connect">
+            <button type="submit" class="lmc-btn lmc-btn-primary lmc-btn-sm">{{connectlabel}}</button>
+        </form>
+        {{/review}}
+        {{/nocredentials}}
+    </div>
+</div>
+</div>

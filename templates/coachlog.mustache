@@ -1,0 +1,63 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_lmslabs_coach/coachlog
+
+    Assessor log for one learner: totals, then each coaching session with the help rungs used.
+
+    Example context (json):
+    {"rootclass": "lmc", "rootstyle": "", "learner": "Sam Learner", "sessions": 2, "minutes": 14, "reveals": 0,
+     "tablelabel": "Coach log for Sam Learner", "hasrows": true, "emptyicon": "", "shieldicon": "",
+     "rows": [{"when": "12/12/26, 08:45", "activities": "Hazard Quiz", "rungshtml": "", "minutes": "7 min",
+     "sourcehtml": ""}]}
+}}
+<div class="{{rootclass}}"{{#rootstyle}} style="{{rootstyle}}"{{/rootstyle}}>
+<div class="lmc-page">
+    <header class="lmc-hero"><div>
+        <p class="lmc-eyebrow">{{#str}}coachlog_eyebrow, local_lmslabs_coach{{/str}}</p>
+        <h1 class="lmc-h1">{{learner}}</h1>
+        <p class="lmc-sub">{{#str}}coachlog_sub, local_lmslabs_coach{{/str}}</p>
+    </div></header>
+    <div class="lmc-grid lmc-grid-3 lmc-mb-16">
+        <div class="lmc-card"><div class="lmc-label">{{#str}}tile_sessions, local_lmslabs_coach{{/str}}</div><div class="lmc-figure">{{sessions}}</div></div>
+        <div class="lmc-card"><div class="lmc-label">{{#str}}tile_minutes, local_lmslabs_coach{{/str}}</div><div class="lmc-figure">{{minutes}}</div></div>
+        <div class="lmc-card"><div class="lmc-label">{{#str}}tile_reveals, local_lmslabs_coach{{/str}}</div><div class="lmc-figure">{{reveals}}</div></div>
+    </div>
+    <div class="lmc-card">
+        {{#hasrows}}
+        <div class="lmc-scroll" tabindex="0" role="region" aria-label="{{tablelabel}}">
+            <table class="lmc-table">
+                <thead><tr>
+                    <th>{{#str}}when, local_lmslabs_coach{{/str}}</th>
+                    <th>{{#str}}activities, local_lmslabs_coach{{/str}}</th>
+                    <th>{{#str}}rungs_used, local_lmslabs_coach{{/str}}</th>
+                    <th class="num">{{#str}}time, local_lmslabs_coach{{/str}}</th>
+                    <th>{{#str}}where, local_lmslabs_coach{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#rows}}
+                    <tr><td>{{when}}</td><td>{{activities}}</td><td>{{{rungshtml}}}</td><td class="num">{{minutes}}</td><td>{{{sourcehtml}}}</td></tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{/hasrows}}
+        {{^hasrows}}<div class="lmc-empty"><div class="lmc-item-icon">{{{emptyicon}}}</div>{{#str}}coachlog_empty, local_lmslabs_coach{{/str}}</div>{{/hasrows}}
+    </div>
+    <p class="lmc-small lmc-muted lmc-mt-24">{{{shieldicon}}} {{#str}}coachlog_privacy, local_lmslabs_coach{{/str}}</p>
+</div>
+</div>
