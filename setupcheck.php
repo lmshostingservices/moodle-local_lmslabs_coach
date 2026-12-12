@@ -73,133 +73,67 @@ $status = \local_lmslabs_coach\licensing\licence::status();
 $sources = \local_lmslabs_coach\ai\factory::describe();
 $client = \local_lmslabs_coach\ai\factory::client();
 
-\local_lmslabs_coach\output\panel::appearance();
-echo $OUTPUT->header();
-echo html_writer::start_tag('div', \local_lmslabs_coach\output\panel::root_attributes()) . html_writer::start_div('lmc-page');
-echo html_writer::tag('header', html_writer::div(
-    html_writer::tag('p', get_string('pluginname', 'local_lmslabs_coach'), ['class' => 'lmc-eyebrow']) .
-    html_writer::tag('h1', get_string('setup_title', 'local_lmslabs_coach'), ['class' => 'lmc-h1']) .
-    html_writer::tag('p', get_string('setup_sub', 'local_lmslabs_coach'), ['class' => 'lmc-sub'])
-), ['class' => 'lmc-hero']);
-
-$planlabel = get_string('plan_' . $status['plan'], 'local_lmslabs_coach');
-$tiles = html_writer::div(html_writer::div(get_string('tile_plan', 'local_lmslabs_coach'), 'lmc-label') .
-    html_writer::div(s($planlabel), 'lmc-figure') . html_writer::div(
-        $status['valid']
-        ? ($status['expires'] ? get_string('until', 'local_lmslabs_coach', userdate(
-            $status['expires'],
-            get_string('strftimedate', 'langconfig')
-        )) : '')
-        : ui::badge(get_string('licence_' . ($status['reason'] ?: 'invalid'), 'local_lmslabs_coach'), 'danger'),
-        'lmc-small lmc-muted'
-    ), 'lmc-card');
-$tiles .= html_writer::div(html_writer::div(get_string('tile_active', 'local_lmslabs_coach'), 'lmc-label') .
-    html_writer::div($status['active'] . html_writer::tag('small', '/ ' . ($status['learners'] ?: '∞')), 'lmc-figure') .
-    ($status['overage'] ? ui::badge(get_string('overage', 'local_lmslabs_coach', $status['overage']), 'warning') : ''), 'lmc-card');
-$tiles .= html_writer::div(html_writer::div(get_string('tile_ai', 'local_lmslabs_coach'), 'lmc-label') .
-    html_writer::div(s($client ? get_string('aisource_' . $client->source(), 'local_lmslabs_coach')
-        : get_string('aisource_none', 'local_lmslabs_coach')), 'lmc-figure lmc-figure-sm'), 'lmc-card');
-echo html_writer::div($tiles, 'lmc-grid lmc-grid-3 lmc-mb-16');
-
-$list = '';
+$str = fn(string $id, $a = null) => get_string($id, 'local_lmslabs_coach', $a);
+$checklist = [];
 foreach ($checks as $check) {
-    $action = '';
-    if (!$check['ok'] && $check['fix']) {
-        $action = html_writer::link(
-            new moodle_url($PAGE->url, ['fix' => $check['fix'], 'sesskey' => sesskey()]),
-            get_string('fixit', 'local_lmslabs_coach'),
-            ['class' => 'lmc-btn lmc-btn-primary lmc-btn-sm']
-        );
-    }
-    $list .= html_writer::div(html_writer::span(
-        icons::icon($check['ok'] ? 'check' : 'alert'),
-        'lmc-item-icon ' . ($check['ok'] ? 'is-success' : 'is-warning')
-    ) .
-        html_writer::div(html_writer::div(s($check['title']), 'lmc-item-title') .
-        html_writer::div(s($check['detail']), 'lmc-item-meta'), 'lmc-item-body') . $action, 'lmc-check');
+    $checklist[] = [
+        'ok' => (bool) $check['ok'],
+        'iconhtml' => icons::icon($check['ok'] ? 'check' : 'alert'),
+        'title' => $check['title'],
+        'detail' => $check['detail'],
+        'fixurl' => !$check['ok'] && $check['fix']
+            ? (new moodle_url($PAGE->url, ['fix' => $check['fix'], 'sesskey' => sesskey()]))->out(false) : '',
+    ];
 }
-echo html_writer::div(html_writer::tag(
-    'h2',
-    get_string('setup_checks', 'local_lmslabs_coach'),
-    ['class' => 'lmc-h2 lmc-mb-8']
-) . $list, 'lmc-card');
-
-$slist = '';
+$sourcelist = [];
 foreach ($sources as $source => [$ok, $detail]) {
-    $slist .= html_writer::div(html_writer::span(icons::icon($ok ? 'check' : 'x'), 'lmc-item-icon ' . ($ok ? 'is-success' : '')) .
-        html_writer::div(html_writer::div(get_string('aisource_' . $source, 'local_lmslabs_coach'), 'lmc-item-title') .
-        html_writer::div(s($detail), 'lmc-item-meta'), 'lmc-item-body'), 'lmc-check');
+    $sourcelist[] = ['ok' => (bool) $ok, 'iconhtml' => icons::icon($ok ? 'check' : 'x'),
+        'title' => $str('aisource_' . $source), 'detail' => $detail];
 }
-$byokcta = '';
-if (!\local_lmslabs_coach\licensing\licence::byok_allowed()) {
-    $byokcta = html_writer::link(
-        new moodle_url('/local/lmslabs_coach/byok.php'),
-        icons::icon('lock') . get_string('setup_byok_cta', 'local_lmslabs_coach'),
-        ['class' => 'lmc-btn lmc-btn-sm']
-    );
-}
-echo html_writer::div(html_writer::div(html_writer::tag(
-    'h2',
-    get_string('setup_ai', 'local_lmslabs_coach'),
-    ['class' => 'lmc-h2']
-) . $byokcta, 'lmc-card-head') . $slist, 'lmc-card');
 
 // Connect to the LMS Labs coach services: one-time unlock, then registration issues the plan key.
 $cloudstate = \local_lmslabs_coach\local\cloud::state();
-$str = fn(string $id, $a = null) => get_string($id, 'local_lmslabs_coach', $a);
-$body = '';
-if (!\local_lmslabs_coach\local\unlock::creds()) {
-    $body .= html_writer::tag('p', $str('cloud_nocredentials'), ['class' => 'lmc-muted lmc-small']);
-} else {
-    if (!empty($cloudstate['slug'])) {
-        $body .= html_writer::tag(
-            'p',
-            ui::badge($str('cloud_connected'), 'success') . ' ' .
-            s($str('cloud_connected_desc', userdate($cloudstate['time'], get_string('strftimedatetime', 'langconfig')))),
-            ['class' => 'lmc-small']
-        );
-    }
-    if (!empty($cloudstate['error'])) {
-        $body .= html_writer::tag('p', ui::badge($str('cloud_error'), 'danger') . ' ' .
-            s(get_string_manager()->string_exists('cloud_err_' . $cloudstate['error'], 'local_lmslabs_coach')
-                ? $str('cloud_err_' . $cloudstate['error']) : $cloudstate['error']), ['class' => 'lmc-small']);
-    }
-    if ($review) {
-        $price = (int) ($review['release']['price'] ?? 0);
-        if ($review['canbuy']) {
-            $body .= html_writer::tag('p', s($str('cloud_unlock_confirm', $price)) .
-                ($review['warning'] === 'insufficient' ? ' ' . s($str('cloud_unlock_low')) : ''), ['class' => 'lmc-small']);
-            $body .= html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]) .
-                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
-                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'cloud', 'value' => 'unlock']) .
-                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'confirm', 'value' => 1]) .
-                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'expected', 'value' => $price]) .
-                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sha',
-                    'value' => (string) $review['release']['sha']]) .
-                html_writer::tag(
-                    'button',
-                    s($str('cloud_unlock_button', $price)),
-                    ['type' => 'submit', 'class' => 'lmc-btn lmc-btn-primary lmc-btn-sm']
-                ) .
-                ' ' . html_writer::link($PAGE->url, get_string('cancel'), ['class' => 'lmc-btn lmc-btn-sm']) .
-                html_writer::end_tag('form');
-        } else {
-            $body .= html_writer::tag('p', s($str('cloud_unlock_blocked_' . $review['blocked'])), ['class' => 'lmc-small']);
-        }
-    } else {
-        $label = !empty($cloudstate['slug']) ? 'cloud_renew' : 'cloud_connect';
-        $body .= html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'cloud', 'value' => 'connect']) .
-            html_writer::tag('button', s($str($label)), ['type' => 'submit', 'class' => 'lmc-btn lmc-btn-primary lmc-btn-sm']) .
-            html_writer::end_tag('form');
-    }
+$price = (int) ($review['release']['price'] ?? 0);
+$errorhtml = '';
+if (!empty($cloudstate['error'])) {
+    $errorhtml = ui::badge($str('cloud_error'), 'danger') . ' ' .
+        s(get_string_manager()->string_exists('cloud_err_' . $cloudstate['error'], 'local_lmslabs_coach')
+            ? $str('cloud_err_' . $cloudstate['error']) : $cloudstate['error']);
 }
-echo html_writer::div(
-    html_writer::tag('h2', $str('cloud_title'), ['class' => 'lmc-h2']) .
-    html_writer::tag('p', $str('cloud_desc'), ['class' => 'lmc-muted lmc-small']) . $body,
-    'lmc-card',
-    ['id' => 'lmslabs-connect']
-);
-echo html_writer::end_div() . html_writer::end_div();
+$root = \local_lmslabs_coach\output\panel::root_attributes();
+
+\local_lmslabs_coach\output\panel::appearance();
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_lmslabs_coach/setupcheck', [
+    'rootclass' => $root['class'],
+    'rootstyle' => $root['style'] ?? '',
+    'plan' => $str('plan_' . $status['plan']),
+    'planfoothtml' => $status['valid']
+        ? ($status['expires'] ? s($str('until', userdate($status['expires'], get_string('strftimedate', 'langconfig')))) : '')
+        : ui::badge($str('licence_' . ($status['reason'] ?: 'invalid')), 'danger'),
+    'active' => $status['active'],
+    'learners' => $status['learners'] ?: '∞',
+    'overagehtml' => $status['overage'] ? ui::badge($str('overage', $status['overage']), 'warning') : '',
+    'aisource' => $client ? $str('aisource_' . $client->source()) : $str('aisource_none'),
+    'checks' => $checklist,
+    'sources' => $sourcelist,
+    'byokurl' => \local_lmslabs_coach\licensing\licence::byok_allowed() ? ''
+        : (new moodle_url('/local/lmslabs_coach/byok.php'))->out(false),
+    'lockicon' => icons::icon('lock'),
+    'actionurl' => $PAGE->url->out(false),
+    'sesskey' => sesskey(),
+    'nocredentials' => !\local_lmslabs_coach\local\unlock::creds(),
+    'connectedhtml' => !empty($cloudstate['slug']) ? ui::badge($str('cloud_connected'), 'success') . ' ' .
+        s($str('cloud_connected_desc', userdate($cloudstate['time'], get_string('strftimedatetime', 'langconfig')))) : '',
+    'errorhtml' => $errorhtml,
+    'review' => (bool) $review,
+    'canbuy' => !empty($review['canbuy']),
+    'confirm' => $review ? $str('cloud_unlock_confirm', $price) .
+        (($review['warning'] ?? '') === 'insufficient' ? ' ' . $str('cloud_unlock_low') : '') : '',
+    'price' => $price,
+    'sha' => (string) ($review['release']['sha'] ?? ''),
+    'buylabel' => $str('cloud_unlock_button', $price),
+    'blocked' => $review && empty($review['canbuy']) ? $str('cloud_unlock_blocked_' . $review['blocked']) : '',
+    'connectlabel' => $str(!empty($cloudstate['slug']) ? 'cloud_renew' : 'cloud_connect'),
+]);
 echo $OUTPUT->footer();

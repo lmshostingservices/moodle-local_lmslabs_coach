@@ -3573,3 +3573,60 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Coach page building blocks (templates/card, hero, tile, block). */
+.lmc .lmc-card-title {
+    margin-bottom: .75rem;
+}
+.lmc .lmc-card-title.has-intro {
+    margin-bottom: .25rem;
+}
+.lmc .lmc-card-intro {
+    margin: 0 0 .75rem;
+}
+.lmc .lmc-hero-aside {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
+.lmc .lmc-mt-12 {
+    margin-top: .75rem;
+}
+.lmc .lmc-tabs-row,
+.lmc .lmc-report-head {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.lmc .lmc-report-head {
+    margin-bottom: .75rem;
+}
+.lmc .lmc-report-msg {
+    max-width: none;
+    margin: .25rem 0 .75rem;
+}
+.lmc .lmc-report-input {
+    margin: .25rem 0 .5rem;
+}
+
+.lmc.lmc-aiact-panel-wrap {
+    margin: 8px 0 24px;
+}
+
+.lmc .lmc-aiact-panel-head {
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.lmc .lmc-aiact-panel-pills,
+.lmc .lmc-aiact-panel-links {
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.lmc .lmc-aiact-panel-links {
+    margin-top: 12px;
+}

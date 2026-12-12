@@ -16,7 +16,6 @@
 
 namespace local_lmslabs_coach\admin;
 
-use html_writer;
 use local_lmslabs_coach\local\aiact;
 use local_lmslabs_coach\output\aiact_ui as ui;
 
@@ -74,50 +73,27 @@ class setting_aiact_panel extends \admin_setting {
      * @return string
      */
     public function output_html($data, $query = '') {
+        global $OUTPUT;
         $plugin = 'local_lmslabs_coach';
         $rows = '';
         foreach (aiact::controls() as $c) {
             $rows .= ui::row($c['ok'] ? 'check' : 'alert', $c['ok'] ? 'is-success' : 'is-warning', $c['title'], $c['detail']);
         }
-        $head = html_writer::div(
-            html_writer::div(
-                html_writer::tag('p', get_string('aiact_eyebrow', $plugin), ['class' => 'lmc-eyebrow']) .
-                html_writer::tag('h3', get_string('aiact_panel_title', $plugin), ['class' => 'lmc-h2']) .
-                html_writer::tag('p', s(get_string('aiact_panel_sub', $plugin)), ['class' => 'lmc-small lmc-muted',
-                    'style' => 'margin:4px 0 0']),
-            ) .
-            html_writer::div(
-                ui::pill(get_string('aiact_tile_class_value', $plugin), 'is-warning') .
+        $links = [
+            ['url' => (new \moodle_url('/local/lmslabs_coach/aiact.php'))->out(false),
+                'label' => get_string('aiact_open_overview', $plugin), 'primary' => true],
+            ['url' => (new \moodle_url('/local/lmslabs_coach/reports.php'))->out(false),
+                'label' => get_string('reports_title', $plugin), 'primary' => false],
+            ['url' => (new \moodle_url('/local/lmslabs_coach/about.php'))->out(false),
+                'label' => get_string('about_title', $plugin), 'primary' => false],
+        ];
+        $accent = \local_lmslabs_coach\output\panel::accent();
+        return $OUTPUT->render_from_template('local_lmslabs_coach/aiact_panel', [
+            'accentstyle' => $accent ? '--lmc-accent: ' . $accent . ';' : '',
+            'pillshtml' => ui::pill(get_string('aiact_tile_class_value', $plugin), 'is-warning') .
                 ui::pill(get_string('aiact_aligned', $plugin), 'is-success'),
-                'd-flex',
-                ['style' => 'gap:8px;flex-wrap:wrap;align-items:flex-start']
-            ),
-            'lmc-card-head',
-            ['style' => 'align-items:flex-start;gap:16px;margin-bottom:12px']
-        );
-        $links = html_writer::div(
-            html_writer::link(
-                new \moodle_url('/local/lmslabs_coach/aiact.php'),
-                get_string('aiact_open_overview', $plugin),
-                ['class' => 'lmc-btn lmc-btn-primary lmc-btn-sm']
-            ) .
-            html_writer::link(
-                new \moodle_url('/local/lmslabs_coach/reports.php'),
-                get_string('reports_title', $plugin),
-                ['class' => 'lmc-btn lmc-btn-sm']
-            ) .
-            html_writer::link(
-                new \moodle_url('/local/lmslabs_coach/about.php'),
-                get_string('about_title', $plugin),
-                ['class' => 'lmc-btn lmc-btn-sm']
-            ),
-            'd-flex',
-            ['style' => 'gap:8px;flex-wrap:wrap;margin-top:12px']
-        );
-        return html_writer::div(
-            html_writer::div($head . $rows . $links, 'lmc-card lmc-aiact-panel'),
-            'lmc',
-            ['style' => '--lmc-accent: ' . \local_lmslabs_coach\output\panel::accent() . ';margin:8px 0 24px']
-        );
+            'rowshtml' => $rows,
+            'links' => $links,
+        ]);
     }
 }

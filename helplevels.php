@@ -121,90 +121,37 @@ foreach ($cms as $cmid => $cm) {
     $private += $settings[$cmid]['material'] ? 0 : 1;
 }
 
-\local_lmslabs_coach\output\panel::appearance();
-echo $OUTPUT->header();
-
-$html = html_writer::start_tag('div', \local_lmslabs_coach\output\panel::root_attributes());
-$html .= html_writer::start_div('lmc-page lmc-hl');
-$html .= html_writer::tag('header', html_writer::div(
-    html_writer::tag('p', format_string($course->fullname), ['class' => 'lmc-eyebrow']) .
-    html_writer::tag('h1', get_string('hl_title', 'local_lmslabs_coach'), ['class' => 'lmc-h1']) .
-    html_writer::tag('p', get_string('hl_sub', 'local_lmslabs_coach'), ['class' => 'lmc-sub'])
-), ['class' => 'lmc-hero']);
-
+$plugin = 'local_lmslabs_coach';
 // What each level means, as three cards with the rungs they allow.
 $rungnames = [];
 foreach (policy::RUNGS as $rung => $name) {
-    $rungnames[$rung] = get_string('rung_' . $name, 'local_lmslabs_coach');
+    $rungnames[$rung] = get_string('rung_' . $name, $plugin);
 }
-$explain = '';
+$levelcards = [];
 foreach (
     [policy::FULL => ['unlock', 'success'], policy::HINTS => ['lightbulb', 'warning'],
         policy::OFF => ['lock', 'danger']] as $level => [$icon, $variant]
 ) {
-    $explain .= html_writer::div(
-        html_writer::div(
-            html_writer::span(icons::icon($icon, 16), 'lmc-hl-levelicon is-' . $variant) .
-            html_writer::div(
-                html_writer::div(policy::label($level), 'lmc-item-title') .
-                html_writer::div($counts[$level] === 1 ? get_string('hl_count_one', 'local_lmslabs_coach')
-                    : get_string('hl_count', 'local_lmslabs_coach', $counts[$level]), 'lmc-item-meta'),
-                'lmc-item-body'
-            ),
-            'lmc-hl-levelhead'
-        ) .
-        html_writer::tag('p', get_string('hl_level_' . $level, 'local_lmslabs_coach'), ['class' => 'lmc-small lmc-muted lmc-mb-0']),
-        'lmc-card lmc-hl-level'
-    );
+    $levelcards[] = [
+        'iconhtml' => icons::icon($icon, 16),
+        'variant' => $variant,
+        'title' => policy::label($level),
+        'count' => $counts[$level] === 1 ? get_string('hl_count_one', $plugin) : get_string('hl_count', $plugin, $counts[$level]),
+        'desc' => get_string('hl_level_' . $level, $plugin),
+    ];
 }
-$html .= html_writer::div($explain, 'lmc-grid lmc-grid-3 lmc-mb-16');
-
-$html .= html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'id' => 'lmc-hl-form']);
-$html .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-// Pressing Enter in the form saves the table, not the bulk change below.
-$html .= html_writer::tag('button', get_string('savechanges'), ['type' => 'submit', 'name' => 'action', 'value' => 'save',
-    'class' => 'lmc-visually-hidden', 'tabindex' => '-1', 'aria-hidden' => 'true']);
 
 // Bulk change bar.
-$bulklevels = ['keep' => get_string('hl_bulk_keep', 'local_lmslabs_coach'),
-    'default' => get_string('policy_default', 'local_lmslabs_coach'),
+$bulklevels = ['keep' => get_string('hl_bulk_keep', $plugin), 'default' => get_string('policy_default', $plugin),
     policy::FULL => policy::label(policy::FULL), policy::HINTS => policy::label(policy::HINTS),
     policy::OFF => policy::label(policy::OFF)];
-$bulkceilings = [-1 => get_string('hl_bulk_keep', 'local_lmslabs_coach')] + $ceilings;
-$bulkmaterial = [-1 => get_string('hl_bulk_keep', 'local_lmslabs_coach'),
-    1 => get_string('hl_material_on', 'local_lmslabs_coach'), 0 => get_string('hl_material_off', 'local_lmslabs_coach')];
-$html .= html_writer::div(
-    html_writer::div(
-        html_writer::span(icons::icon('layers', 16), 'lmc-item-icon') .
-        html_writer::div(
-            html_writer::div(get_string('hl_bulk', 'local_lmslabs_coach'), 'lmc-item-title') .
-            html_writer::div(get_string('hl_bulk_desc', 'local_lmslabs_coach'), 'lmc-item-meta'),
-            'lmc-item-body'
-        ),
-        'lmc-hl-bulkhead'
-    ) .
-    html_writer::div(
-        html_writer::label(get_string('hl_level', 'local_lmslabs_coach'), 'lmc-hl-bulklevel', true, ['class' => 'lmc-label']) .
-        ui::select('bulklevel', $bulklevels, 'keep', ['id' => 'lmc-hl-bulklevel', 'class' => 'lmc-select-sm']) .
-        html_writer::label(get_string('hl_ceiling', 'local_lmslabs_coach'), 'lmc-hl-bulkceiling', true, ['class' => 'lmc-label']) .
-        ui::select('bulkceiling', $bulkceilings, -1, ['id' => 'lmc-hl-bulkceiling', 'class' => 'lmc-select-sm']) .
-        html_writer::label(
-            get_string('hl_material', 'local_lmslabs_coach'),
-            'lmc-hl-bulkmaterial',
-            true,
-            ['class' => 'lmc-label']
-        ) .
-        ui::select('bulkmaterial', $bulkmaterial, -1, ['id' => 'lmc-hl-bulkmaterial', 'class' => 'lmc-select-sm']) .
-        html_writer::tag('button', get_string('hl_bulk_apply', 'local_lmslabs_coach'), ['type' => 'submit',
-            'name' => 'action', 'value' => 'bulk', 'class' => 'lmc-btn lmc-btn-sm']),
-        'lmc-hl-bulkcontrols'
-    ),
-    'lmc-card lmc-hl-bulk lmc-mb-16'
-);
+$bulkceilings = [-1 => get_string('hl_bulk_keep', $plugin)] + $ceilings;
+$bulkmaterial = [-1 => get_string('hl_bulk_keep', $plugin), 1 => get_string('hl_material_on', $plugin),
+    0 => get_string('hl_material_off', $plugin)];
 
-$sections = '';
+$sections = [];
 foreach ($modinfo->get_section_info_all() as $section) {
-    $rows = '';
+    $rows = [];
     foreach ($modinfo->sections[$section->section] ?? [] as $cmid) {
         if (!isset($cms[$cmid])) {
             continue;
@@ -215,100 +162,59 @@ foreach ($modinfo->get_section_info_all() as $section) {
         $default = policy::default_for($cm->modname, $graded, $attempts);
         $meta = [get_string('modulename', $cm->modname)];
         if ($graded) {
-            $meta[] = get_string('hl_graded', 'local_lmslabs_coach');
+            $meta[] = get_string('hl_graded', $plugin);
         }
         if ($cm->modname === 'quiz') {
-            $meta[] = $attempts ? get_string($attempts == 1 ? 'hl_attempts_one' : 'hl_attempts', 'local_lmslabs_coach', $attempts)
-                : get_string('hl_attempts_unlimited', 'local_lmslabs_coach');
+            $meta[] = $attempts ? get_string($attempts == 1 ? 'hl_attempts_one' : 'hl_attempts', $plugin, $attempts)
+                : get_string('hl_attempts_unlimited', $plugin);
         }
         $name = $cm->get_formatted_name();
-        $options = ['default' => get_string('hl_default_is', 'local_lmslabs_coach', policy::label($default)),
+        $options = ['default' => get_string('hl_default_is', $plugin, policy::label($default)),
             policy::FULL => policy::label(policy::FULL), policy::HINTS => policy::label(policy::HINTS),
             policy::OFF => policy::label(policy::OFF)];
-        $level = $s['custom'] ? $s['policy'] : 'default';
         $allowed = policy::allowed_rungs($s['policy'], false, null, false, true, $s['maxrung']);
-        $ladder = '';
+        $ladder = [];
         foreach ($rungnames as $rung => $label) {
-            $ladder .= html_writer::span(
-                '',
-                'lmc-hl-rung' . (in_array($rung, $allowed, true) ? ' is-on' : ''),
-                ['title' => $label]
-            );
+            $ladder[] = ['on' => in_array($rung, $allowed, true), 'title' => $label];
         }
-        $rows .= html_writer::tag(
-            'tr',
-            html_writer::tag(
-                'td',
-                html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'sel[' . $cmid . ']',
-                'value' => 1, 'class' => 'lmc-hl-sel', 'aria-label' => get_string('hl_select', 'local_lmslabs_coach', $name)]),
-                ['class' => 'lmc-hl-check']
-            ) .
-            html_writer::tag('td', html_writer::div(
-                html_writer::empty_tag('img', ['src' => $cm->get_icon_url()->out(false), 'alt' => '',
-                    'class' => 'lmc-hl-acticon']) .
-                html_writer::div(
-                    html_writer::div(
-                        $name . (!$cm->visible ? ' ' . ui::badge(get_string('hidden', 'grades'), 'secondary') : ''),
-                        'lmc-item-title'
-                    ) .
-                    html_writer::div(s(implode(' · ', $meta)), 'lmc-item-meta'),
-                    'lmc-item-body'
-                ),
-                'lmc-hl-activity'
-            )) .
-            html_writer::tag('td', ui::select('level[' . $cmid . ']', $options, $level, ['class' => 'lmc-select-sm',
-                'aria-label' => get_string('hl_level_for', 'local_lmslabs_coach', $name)])) .
-            html_writer::tag('td', ui::select('ceiling[' . $cmid . ']', $ceilings, $s['maxrung'], ['class' => 'lmc-select-sm',
-                'aria-label' => get_string('hl_ceiling_for', 'local_lmslabs_coach', $name)]) .
-                html_writer::div($ladder, 'lmc-hl-ladder', ['aria-hidden' => 'true'])) .
-            html_writer::tag('td', ui::switch(
-                'material[' . $cmid . ']',
-                $s['material'],
-                get_string('hl_material_short', 'local_lmslabs_coach')
-            )),
-            ['id' => 'cm' . $cmid]
-        );
+        $rows[] = [
+            'cmid' => (int) $cmid,
+            'selectlabel' => get_string('hl_select', $plugin, $name),
+            'iconurl' => $cm->get_icon_url()->out(false),
+            'namehtml' => $name,
+            'hiddenhtml' => !$cm->visible ? ui::badge(get_string('hidden', 'grades'), 'secondary') : '',
+            'meta' => implode(' · ', $meta),
+            'levelhtml' => ui::select('level[' . $cmid . ']', $options, $s['custom'] ? $s['policy'] : 'default', [
+                'class' => 'lmc-select-sm', 'aria-label' => get_string('hl_level_for', $plugin, $name)]),
+            'ceilinghtml' => ui::select('ceiling[' . $cmid . ']', $ceilings, $s['maxrung'], ['class' => 'lmc-select-sm',
+                'aria-label' => get_string('hl_ceiling_for', $plugin, $name)]),
+            'ladder' => $ladder,
+            'materialhtml' => ui::switch('material[' . $cmid . ']', $s['material'], get_string('hl_material_short', $plugin)),
+        ];
     }
-    if ($rows === '') {
-        continue;
+    if ($rows) {
+        $sections[] = ['name' => get_section_name($course, $section), 'rows' => $rows];
     }
-    $head = html_writer::tag(
-        'tr',
-        html_writer::tag('th', '', ['class' => 'lmc-hl-check']) .
-        html_writer::tag('th', get_string('activity')) .
-        html_writer::tag('th', get_string('hl_level', 'local_lmslabs_coach')) .
-        html_writer::tag('th', get_string('hl_ceiling', 'local_lmslabs_coach')) .
-        html_writer::tag('th', get_string('hl_material', 'local_lmslabs_coach'))
-    );
-    $sections .= html_writer::tag(
-        'section',
-        html_writer::tag('h2', get_section_name($course, $section), ['class' => 'lmc-h2 lmc-mb-8']) .
-        html_writer::div(html_writer::tag(
-            'table',
-            html_writer::tag('thead', $head) . html_writer::tag('tbody', $rows),
-            ['class' => 'lmc-table lmc-hl-table']
-        ), 'lmc-scroll'),
-        ['class' => 'lmc-card lmc-mb-16']
-    );
 }
-if ($sections === '') {
-    $html .= html_writer::div(
-        html_writer::tag('p', get_string('hl_empty', 'local_lmslabs_coach'), ['class' => 'lmc-sub']),
-        'lmc-card'
-    );
-} else {
-    $html .= $sections;
-    $html .= html_writer::div(
-        html_writer::div(
-            get_string('hl_summary', 'local_lmslabs_coach', ['capped' => $capped, 'private' => $private]),
-            'lmc-small lmc-muted lmc-flex-1'
-        ) .
-        html_writer::tag('button', get_string('savechanges'), ['type' => 'submit', 'name' => 'action', 'value' => 'save',
-            'class' => 'lmc-btn lmc-btn-primary']),
-        'lmc-actions lmc-hl-save'
-    );
-}
-$html .= html_writer::end_tag('form');
-$html .= html_writer::end_div() . html_writer::end_div();
-echo $html;
+$root = \local_lmslabs_coach\output\panel::root_attributes();
+
+\local_lmslabs_coach\output\panel::appearance();
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_lmslabs_coach/helplevels', [
+    'rootclass' => $root['class'],
+    'rootstyle' => $root['style'] ?? '',
+    'coursename' => format_string($course->fullname, true, ['context' => $context]),
+    'levels' => $levelcards,
+    'actionurl' => $url->out(false),
+    'sesskey' => sesskey(),
+    'layersicon' => icons::icon('layers', 16),
+    'bulklevelhtml' => ui::select('bulklevel', $bulklevels, 'keep', ['id' => 'lmc-hl-bulklevel', 'class' => 'lmc-select-sm']),
+    'bulkceilinghtml' => ui::select('bulkceiling', $bulkceilings, -1, ['id' => 'lmc-hl-bulkceiling',
+        'class' => 'lmc-select-sm']),
+    'bulkmaterialhtml' => ui::select('bulkmaterial', $bulkmaterial, -1, ['id' => 'lmc-hl-bulkmaterial',
+        'class' => 'lmc-select-sm']),
+    'hassections' => !empty($sections),
+    'sections' => $sections,
+    'summary' => get_string('hl_summary', $plugin, ['capped' => $capped, 'private' => $private]),
+]);
 echo $OUTPUT->footer();

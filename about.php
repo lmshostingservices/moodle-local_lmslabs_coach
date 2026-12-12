@@ -34,16 +34,18 @@ if ($courseid) {
     require_login($course);
     $context = context_course::instance($courseid);
     $params['courseid'] = $courseid;
+    $PAGE->set_context($context);
     $PAGE->set_pagelayout('incourse');
-    $PAGE->set_heading(format_string($course->fullname));
+    $PAGE->set_heading(format_string($course->fullname, true, ['context' => $context]));
 } else {
     require_login(null, false);
     $context = context_system::instance();
+    // The page context comes before any text is formatted, or developer debugging stops the page.
+    $PAGE->set_context($context);
     $PAGE->set_pagelayout('standard');
-    $PAGE->set_heading(format_string($SITE->fullname));
+    $PAGE->set_heading(format_string($SITE->fullname, true, ['context' => $context]));
 }
 $PAGE->set_url(new moodle_url('/local/lmslabs_coach/about.php', $params));
-$PAGE->set_context($context);
 $PAGE->set_title(get_string('about_title', 'local_lmslabs_coach'));
 $PAGE->add_body_class('lmc-body');
 
@@ -68,9 +70,11 @@ echo ui::hero(
 );
 
 // What it is.
-$what = html_writer::tag('p', s(get_string('about_what', $plugin, (object) ['provider' => $provider, 'site' => $site])), [
-    'class' => 'lmc-muted', 'style' => 'margin:0']);
-echo ui::card(get_string('about_what_title', $plugin), $what);
+echo ui::card(
+    get_string('about_what_title', $plugin),
+    '',
+    get_string('about_what', $plugin, (object) ['provider' => $provider, 'site' => $site])
+);
 
 // Does and never does.
 $does = '';
@@ -81,10 +85,9 @@ $never = '';
 foreach (['grade', 'decide', 'watch', 'emotions', 'share'] as $k) {
     $never .= ui::strrow('x', 'is-danger', 'about_never_' . $k);
 }
-echo html_writer::div(
+echo ui::grid(
     ui::card(get_string('about_does_title', $plugin), $does) . ui::card(get_string('about_never_title', $plugin), $never),
-    'lmc-grid',
-    ['style' => 'grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:16px']
+    'lmc-grid-auto lmc-mt-16'
 );
 
 // Your choices.
@@ -94,7 +97,7 @@ $choices .= ui::row(
     'clock',
     'is-accent',
     get_string('about_choice_nudges', $plugin),
-    html_writer::link($mycoach, get_string('about_choice_nudges_desc', $plugin)),
+    html_writer::link($mycoach, s(get_string('about_choice_nudges_desc', $plugin))),
     '',
     true
 );
@@ -105,7 +108,7 @@ $choices .= ui::row(
     get_string('about_choice_person', $plugin),
     $contact !== '' ? get_string('about_choice_person_desc', $plugin, $contact) : get_string('about_choice_person_trainer', $plugin)
 );
-echo html_writer::div(ui::card(get_string('about_choices_title', $plugin), $choices), '', ['style' => 'margin-top:16px']);
+echo ui::block(ui::card(get_string('about_choices_title', $plugin), $choices));
 
 // Behind it.
 $behind = ui::row('zap', '', get_string('about_model', $plugin), get_string(
@@ -118,7 +121,7 @@ if ($policy = aiact::policy_url()) {
     $policylink = html_writer::link($policy, s($policy->out(false)));
     $behind .= ui::row('book', '', get_string('about_policy', $plugin), $policylink, '', true);
 }
-echo html_writer::div(ui::card(get_string('about_behind_title', $plugin), $behind), '', ['style' => 'margin-top:16px']);
+echo ui::block(ui::card(get_string('about_behind_title', $plugin), $behind));
 
 // AI literacy for staff.
 if ($isstaff) {
@@ -126,19 +129,19 @@ if ($isstaff) {
     foreach (['limits', 'verify', 'decide', 'flags', 'privacy', 'reports'] as $k) {
         $guide .= ui::strrow('target', 'is-accent', 'literacy_' . $k);
     }
-    echo html_writer::div(
+    echo ui::block(
         ui::card(get_string('literacy_title', $plugin), $guide, get_string('literacy_intro', $plugin)),
-        '',
-        ['style' => 'margin-top:16px', 'id' => 'staff']
+        'lmc-mt-16',
+        'staff'
     );
 }
 
 if ($courseid) {
-    echo html_writer::div(html_writer::link(
+    echo ui::button_link(
         new moodle_url('/local/lmslabs_coach/index.php', ['courseid' => $courseid]),
         '← ' . get_string('about_back', $plugin),
-        ['class' => 'lmc-btn']
-    ), '', ['style' => 'margin-top:16px']);
+        'lmc-mt-16'
+    );
 }
 echo ui::end();
 echo $OUTPUT->footer();

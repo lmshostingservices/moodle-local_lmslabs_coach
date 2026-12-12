@@ -78,91 +78,68 @@ echo ui::hero(
 );
 
 // Status tabs.
-$tabs = '';
+$tabs = [];
 foreach (['open', 'resolved', 'all'] as $s) {
-    $tabs .= html_writer::link(
-        new moodle_url($PAGE->url, ['status' => $s]),
-        get_string('reports_status_' . $s, $plugin),
-        ['class' => 'lmc-btn lmc-btn-sm' . ($s === $status ? ' lmc-btn-primary' : ''),
-            'aria-current' => $s === $status ? 'page' : null]
-    );
+    $tabs[] = ['url' => (new moodle_url($PAGE->url, ['status' => $s]))->out(false),
+        'text' => get_string('reports_status_' . $s, $plugin), 'current' => $s === $status];
 }
-echo html_writer::div($tabs, 'd-flex', ['style' => 'gap:8px;margin-bottom:16px']);
 
 $list = reports::list($courseid, $status);
-if (!$list) {
-    echo html_writer::div(
-        html_writer::div(\local_lmslabs_coach\output\icons::icon('check', 22), 'lmc-item-icon is-success') .
-        html_writer::tag('h2', get_string('reports_none', $plugin), ['class' => 'lmc-h2']) .
-        html_writer::tag('p', get_string('reports_none_desc', $plugin)),
-        'lmc-card lmc-empty'
-    );
+// Learners, resolvers and courses for every report, loaded once.
+$userids = [];
+$courseids = [];
+foreach ($list as $r) {
+    $userids[] = (int) $r->userid;
+    if ($r->resolvedby) {
+        $userids[] = (int) $r->resolvedby;
+    }
+    $courseids[] = (int) $r->courseid;
 }
-$users = $list ? $DB->get_records_list('user', 'id', array_unique(array_map(fn($r) => (int) $r->userid, $list))) : [];
+$users = $userids ? $DB->get_records_list('user', 'id', array_unique($userids)) : [];
+$courses = $courseids ? $DB->get_records_list('course', 'id', array_unique($courseids), '', 'id, shortname') : [];
+$cards = [];
 foreach ($list as $r) {
     $learner = isset($users[$r->userid]) ? fullname($users[$r->userid]) : get_string('reports_unknownuser', $plugin);
-    $coursename = format_string(get_course($r->courseid)->shortname);
-    $meta = ui::pill(get_string('report_reason_' . $r->reason, $plugin), 'is-warning') . ' ' .
-        ui::pill(
-            $r->status === 'open' ? get_string('reports_status_open', $plugin) : get_string('reports_status_resolved', $plugin),
-            $r->status === 'open' ? 'is-danger' : 'is-success'
-        ) . ' ' .
-        html_writer::span(s(get_string('reports_meta', $plugin, (object) [
+    $coursecontext = context_course::instance($r->courseid);
+    $coursename = isset($courses[$r->courseid])
+        ? format_string($courses[$r->courseid]->shortname, true, ['context' => $coursecontext]) : '?';
+    $open = $r->status === 'open';
+    $by = $r->resolvedby && isset($users[$r->resolvedby]) ? $users[$r->resolvedby] : null;
+    $cards[] = [
+        'id' => (int) $r->id,
+        'focus' => (int) $r->id === $highlight,
+        'reasonhtml' => ui::pill(get_string('report_reason_' . $r->reason, $plugin), 'is-warning'),
+        'statushtml' => ui::pill(
+            get_string($open ? 'reports_status_open' : 'reports_status_resolved', $plugin),
+            $open ? 'is-danger' : 'is-success'
+        ),
+        'meta' => get_string('reports_meta', $plugin, (object) [
             'learner' => $learner,
             'course' => $coursename,
             'time' => userdate($r->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
             'model' => $r->model ?: '?',
             'source' => $r->source ?: '?',
-        ])), 'lmc-small lmc-muted lmc-report-meta');
-    $body = html_writer::div($meta, '', ['style' => 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px']);
-    $body .= html_writer::div(get_string('reports_question', $plugin), 'lmc-label');
-    $body .= html_writer::div(s($r->question), 'lmc-msg lmc-msg-user', ['style' => 'max-width:none;margin:4px 0 12px']);
-    $body .= html_writer::div(get_string('reports_reply', $plugin), 'lmc-label');
-    $body .= html_writer::div(\local_lmslabs_coach\output\reply::html(
-        (string) $r->reply,
-        context_course::instance($r->courseid)
-    ), 'lmc-msg lmc-msg-coach', ['style' => 'max-width:none;margin:4px 0 12px',
-        'data-ai-generated' => 'true']);
-    if ((string) $r->comment !== '') {
-        $body .= html_writer::div(get_string('reports_comment', $plugin), 'lmc-label');
-        $body .= html_writer::tag('p', s($r->comment), ['class' => 'lmc-report-comment', 'style' => 'margin:4px 0 12px']);
-    }
-    $formurl = new moodle_url($PAGE->url);
-    if ($r->status === 'open') {
-        $body .= html_writer::start_tag('form', ['method' => 'post', 'action' => $formurl->out(false)]) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'reportid', 'value' => $r->id]) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'resolve']) .
-            html_writer::label(get_string('reports_resolution', $plugin), 'lmc-res-' . $r->id, false, ['class' => 'lmc-label']) .
-            html_writer::tag('textarea', '', ['name' => 'resolution', 'id' => 'lmc-res-' . $r->id, 'rows' => 2,
-                'maxlength' => 1000, 'class' => 'form-control', 'style' => 'margin:4px 0 8px',
-                'placeholder' => get_string('reports_resolution_hint', $plugin)]) .
-            html_writer::tag('button', get_string('reports_resolve', $plugin), ['type' => 'submit',
-                'class' => 'lmc-btn lmc-btn-primary lmc-btn-sm']) .
-            html_writer::end_tag('form');
-    } else {
-        $by = $r->resolvedby ? core_user::get_user($r->resolvedby) : null;
-        $body .= html_writer::div(get_string('reports_resolved_by', $plugin, (object) [
+        ]),
+        'question' => $r->question,
+        'replyhtml' => \local_lmslabs_coach\output\reply::html((string) $r->reply, $coursecontext),
+        'comment' => (string) $r->comment,
+        'hascomment' => (string) $r->comment !== '',
+        'open' => $open,
+        'resolvedby' => $open ? '' : get_string('reports_resolved_by', $plugin, (object) [
             'who' => $by ? fullname($by) : '?',
             'time' => userdate($r->timemodified, get_string('strftimedatetimeshort', 'langconfig')),
-        ]), 'lmc-label');
-        $body .= html_writer::tag('p', s((string) $r->resolution), ['class' => 'lmc-report-comment',
-            'style' => 'margin:4px 0 12px']);
-        $body .= html_writer::start_tag('form', ['method' => 'post', 'action' => $formurl->out(false)]) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'reportid', 'value' => $r->id]) .
-            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'reopen']) .
-            html_writer::tag('button', get_string('reports_reopen', $plugin), ['type' => 'submit',
-                'class' => 'lmc-btn lmc-btn-sm']) .
-            html_writer::end_tag('form');
-    }
-    echo html_writer::tag('section', $body, ['class' => 'lmc-card' . ((int) $r->id === $highlight ? ' lmc-report-focus' : ''),
-        'id' => 'report-' . $r->id, 'style' => 'margin-bottom:16px']);
+        ]),
+        'resolution' => (string) $r->resolution,
+    ];
 }
-echo html_writer::tag(
-    'p',
-    s(get_string('reports_retention', $plugin, \local_lmslabs_coach\local\aiact::retention_days())),
-    ['class' => 'lmc-small lmc-muted']
-);
+echo $OUTPUT->render_from_template('local_lmslabs_coach/reports', [
+    'tabs' => $tabs,
+    'empty' => empty($list),
+    'checkicon' => \local_lmslabs_coach\output\icons::icon('check', 22),
+    'actionurl' => (new moodle_url($PAGE->url))->out(false),
+    'sesskey' => sesskey(),
+    'reports' => $cards,
+    'retention' => get_string('reports_retention', $plugin, \local_lmslabs_coach\local\aiact::retention_days()),
+]);
 echo ui::end();
 echo $OUTPUT->footer();

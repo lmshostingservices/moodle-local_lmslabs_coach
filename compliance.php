@@ -77,24 +77,22 @@ foreach ($data as $course) {
     }
 }
 $all = max(1, $totals['complete'] + $totals['inprogress'] + $totals['notstarted']);
-$tile = fn(string $label, string $value, string $sub = '') => html_writer::div(html_writer::div(s($label), 'lmc-label') .
-    html_writer::div($value, 'lmc-figure') . ($sub ? html_writer::div(s($sub), 'lmc-small lmc-muted') : ''), 'lmc-card');
-$bar = function (array $row): string {
+$plugin = 'local_lmslabs_coach';
+$tile = fn(string $label, string $value, string $sub = '') => ['label' => $label, 'figure' => $value, 'foothtml' => s($sub)];
+$bar = function (array $row) use ($plugin): array {
     $total = max(1, $row['complete'] + $row['inprogress'] + $row['notstarted']);
-    $parts = '';
+    $parts = [];
     $labels = [];
     foreach (['complete' => 'is-complete', 'inprogress' => 'is-progress', 'notstarted' => 'is-none'] as $key => $class) {
-        $labels[] = get_string('compliance_' . $key, 'local_lmslabs_coach') . ': ' . $row[$key];
+        $label = get_string('compliance_' . $key, $plugin) . ': ' . $row[$key];
+        $labels[] = $label;
         if ($row[$key]) {
-            $parts .= html_writer::span('', "lmc-stack-part {$class}", ['style' => 'width:' . round(100 * $row[$key] / $total, 1) .
-                '%', 'title' => get_string('compliance_' . $key, 'local_lmslabs_coach') . ': ' . $row[$key]]);
+            $parts[] = ['class' => $class, 'width' => round(100 * $row[$key] / $total, 1), 'title' => $label];
         }
     }
-    return html_writer::span($parts, 'lmc-stack', ['role' => 'img', 'aria-label' => implode(', ', $labels)]);
+    return ['barlabel' => implode(', ', $labels), 'parts' => $parts];
 };
 
-$html = html_writer::start_tag('div', \local_lmslabs_coach\output\panel::root_attributes());
-$html .= html_writer::start_div('lmc-page');
 // Managers who oversee several categories switch between them with an MDS dropdown.
 $switcher = count($categories) > 1 ? ui::dropdown(
     get_string('category'),
@@ -103,84 +101,48 @@ $switcher = count($categories) > 1 ? ui::dropdown(
     array_map(fn($name) => html_entity_decode($name, ENT_QUOTES, 'UTF-8'), $categories),
     (string) $categoryid
 ) : '';
-$html .= html_writer::tag('header', html_writer::div(
-    html_writer::tag('p', get_string('compliance_eyebrow', 'local_lmslabs_coach'), ['class' => 'lmc-eyebrow']) .
-    html_writer::tag('h1', get_string('compliance_title', 'local_lmslabs_coach'), ['class' => 'lmc-h1']) .
-    html_writer::tag(
-        'p',
-        get_string('compliance_sub', 'local_lmslabs_coach', $category->get_formatted_name()),
-        ['class' => 'lmc-sub']
-    )
-) . $switcher, ['class' => 'lmc-hero']);
-$html .= html_writer::div(
-    $tile(
-        get_string('compliance_rate', 'local_lmslabs_coach'),
-        round(100 * $totals['complete'] / $all) . '%',
-        get_string('compliance_rate_sub', 'local_lmslabs_coach', (object) ['done' => $totals['complete'], 'total' => $all])
-    ) .
-    $tile(get_string('compliance_inprogress', 'local_lmslabs_coach'), (string) $totals['inprogress']) .
-    $tile(get_string('compliance_notstarted', 'local_lmslabs_coach'), (string) $totals['notstarted']) .
-    $tile(
-        get_string('compliance_expiring', 'local_lmslabs_coach'),
-        (string) $totals['expiring'],
-        $validity ? get_string('compliance_expiring_sub', 'local_lmslabs_coach')
-            : get_string('compliance_noexpiry', 'local_lmslabs_coach')
-    ),
-    'lmc-grid lmc-grid-4 lmc-mb-16'
-);
-
-if (!$data) {
-    $html .= html_writer::div(html_writer::div(get_string('compliance_empty', 'local_lmslabs_coach'), 'lmc-empty'), 'lmc-card');
-}
+$courses = [];
 foreach ($data as $course) {
-    $rows = '';
+    $teams = [];
     foreach ($course['teams'] as $team) {
         $total = $team['complete'] + $team['inprogress'] + $team['notstarted'];
-        $rows .= html_writer::tag(
-            'tr',
-            html_writer::tag('td', s($team['team'])) .
-            html_writer::tag('td', $bar($team)) .
-            html_writer::tag('td', ($total ? round(100 * $team['complete'] / $total) : 0) . '%', ['class' => 'num']) .
-            html_writer::tag('td', (string) $team['complete'], ['class' => 'num']) .
-            html_writer::tag('td', (string) $team['inprogress'], ['class' => 'num']) .
-            html_writer::tag('td', (string) $team['notstarted'], ['class' => 'num']) .
-            html_writer::tag(
-                'td',
-                $team['expiring'] ? ui::badge((string) $team['expiring'], 'warning') : '–',
-                ['class' => 'num']
-            )
-        );
+        $teams[] = $bar($team) + [
+            'team' => $team['team'],
+            'rate' => ($total ? round(100 * $team['complete'] / $total) : 0) . '%',
+            'complete' => $team['complete'],
+            'inprogress' => $team['inprogress'],
+            'notstarted' => $team['notstarted'],
+            'expiringhtml' => $team['expiring'] ? ui::badge((string) $team['expiring'], 'warning') : '–',
+        ];
     }
-    $table = $rows ? html_writer::div(html_writer::tag(
-        'table',
-        html_writer::tag('thead', html_writer::tag(
-            'tr',
-            html_writer::tag('th', get_string('compliance_team', 'local_lmslabs_coach')) .
-            html_writer::tag('th', get_string('progress', 'local_lmslabs_coach')) .
-            html_writer::tag('th', get_string('compliance_ratecol', 'local_lmslabs_coach'), ['class' => 'num']) .
-            html_writer::tag('th', get_string('compliance_complete', 'local_lmslabs_coach'), ['class' => 'num']) .
-            html_writer::tag('th', get_string('compliance_inprogress', 'local_lmslabs_coach'), ['class' => 'num']) .
-            html_writer::tag('th', get_string('compliance_notstarted', 'local_lmslabs_coach'), ['class' => 'num']) .
-            html_writer::tag('th', get_string('compliance_expiring', 'local_lmslabs_coach'), ['class' => 'num'])
-        )) .
-        html_writer::tag('tbody', $rows),
-        ['class' => 'lmc-table']
-    ), 'lmc-scroll', ['tabindex' => 0, 'role' => 'region', 'aria-label' => get_string('compliance_title', 'local_lmslabs_coach')])
-        : html_writer::div(get_string('nolearners', 'local_lmslabs_coach'), 'lmc-empty');
-    $legend = html_writer::div(
-        html_writer::span(html_writer::span('', 'lmc-dot is-complete') . get_string('compliance_complete', 'local_lmslabs_coach')) .
-        html_writer::span(html_writer::span('', 'lmc-dot is-progress') .
-            get_string('compliance_inprogress', 'local_lmslabs_coach')) .
-        html_writer::span(html_writer::span('', 'lmc-dot is-none') . get_string('compliance_notstarted', 'local_lmslabs_coach')),
-        'lmc-legend lmc-small lmc-muted'
-    );
-    $html .= html_writer::div(html_writer::div(html_writer::tag('h2', html_writer::link(
-        new moodle_url('/course/view.php', ['id' => $course['courseid']]),
-        s($course['fullname'])
-    ), ['class' => 'lmc-h2']) .
-        $legend, 'lmc-card-head') . $table, 'lmc-card lmc-mb-16');
+    $courses[] = [
+        'url' => (new moodle_url('/course/view.php', ['id' => $course['courseid']]))->out(false),
+        'name' => $course['fullname'],
+        'hasteams' => !empty($teams),
+        'teams' => $teams,
+    ];
 }
-$html .= html_writer::tag('p', get_string('compliance_privacy', 'local_lmslabs_coach'), ['class' => 'lmc-small lmc-muted']);
-$html .= html_writer::end_div() . html_writer::end_div();
-echo $html;
+$root = \local_lmslabs_coach\output\panel::root_attributes();
+echo $OUTPUT->render_from_template('local_lmslabs_coach/compliance', [
+    'rootclass' => $root['class'],
+    'rootstyle' => $root['style'] ?? '',
+    'sub' => get_string('compliance_sub', $plugin, $category->get_formatted_name()),
+    'switcherhtml' => $switcher,
+    'tiles' => [
+        $tile(
+            get_string('compliance_rate', $plugin),
+            round(100 * $totals['complete'] / $all) . '%',
+            get_string('compliance_rate_sub', $plugin, (object) ['done' => $totals['complete'], 'total' => $all])
+        ),
+        $tile(get_string('compliance_inprogress', $plugin), (string) $totals['inprogress']),
+        $tile(get_string('compliance_notstarted', $plugin), (string) $totals['notstarted']),
+        $tile(
+            get_string('compliance_expiring', $plugin),
+            (string) $totals['expiring'],
+            $validity ? get_string('compliance_expiring_sub', $plugin) : get_string('compliance_noexpiry', $plugin)
+        ),
+    ],
+    'empty' => empty($data),
+    'courses' => $courses,
+]);
 echo $OUTPUT->footer();

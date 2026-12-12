@@ -174,6 +174,33 @@ class journey {
     }
 
     /**
+     * Booked check-ins that are due now, for every course at once.
+     *
+     * @param int $now
+     * @return array courseid => userid list
+     */
+    public static function due_checkins_by_course(int $now): array {
+        global $DB;
+        $rs = $DB->get_recordset_select(
+            'user_preferences',
+            $DB->sql_like('name', ':prefix'),
+            ['prefix' => $DB->sql_like_escape(self::PREF_CHECKIN) . '%'],
+            '',
+            'id, userid, name, value'
+        );
+        $due = [];
+        foreach ($rs as $row) {
+            $courseid = (int) substr($row->name, strlen(self::PREF_CHECKIN));
+            $when = (int) $row->value;
+            if ($courseid && $when && $when <= $now && $when > $now - self::CHECKIN_EXPIRY) {
+                $due[$courseid][] = (int) $row->userid;
+            }
+        }
+        $rs->close();
+        return $due;
+    }
+
+    /**
      * The check-in was sent: clear it, so it goes once.
      *
      * @param int $userid

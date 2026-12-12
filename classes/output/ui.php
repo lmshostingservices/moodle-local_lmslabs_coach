@@ -62,8 +62,13 @@ class ui {
         if (!empty($attributes['class'])) {
             $class .= ' ' . $attributes['class'];
         }
-        $attributes['class'] = $class;
-        return html_writer::span(($icon ? icons::icon($icon, 12) : '') . s($label), '', $attributes);
+        unset($attributes['class']);
+        return self::render('pill', [
+            'text' => $label,
+            'class' => $class,
+            'iconhtml' => $icon ? icons::icon($icon, 12) : '',
+            'attributes' => self::attributes($attributes),
+        ]);
     }
 
     /**
@@ -99,52 +104,31 @@ class ui {
         string $selected,
         array $headers = []
     ): string {
-        $id = html_writer::random_id('lmc-dd-');
         $current = '';
-        $items = '';
+        $items = [];
         foreach ($options as $value => $option) {
             $value = (string) $value;
             $text = is_array($option) ? $option['label'] : $option;
-            $description = is_array($option) ? ($option['description'] ?? '') : '';
             $isselected = $value === $selected;
             if ($isselected) {
                 $current = $text;
             }
-            if (isset($headers[$value])) {
-                $items .= ($items ? html_writer::tag('hr', '', ['class' => 'lmc-menu-divider']) : '') .
-                    html_writer::div(s($headers[$value]), 'lmc-menu-header', ['role' => 'presentation']);
-            }
-            $items .= html_writer::link(
-                new moodle_url($base, [$param => $value]),
-                html_writer::span(
-                    html_writer::span(s($text)) .
-                    ($description !== '' ? html_writer::span(s($description), 'lmc-menu-desc') : ''),
-                    'lmc-menu-label'
-                ) . html_writer::span('', 'lmc-menu-check', ['aria-hidden' => 'true']),
-                [
-                    'class' => 'dropdown-item lmc-menu-item' . ($isselected ? ' is-selected' : ''),
-                    'role' => 'menuitemradio',
-                    'aria-checked' => $isselected ? 'true' : 'false',
-                ]
-            );
+            $items[] = [
+                'header' => $headers[$value] ?? '',
+                'divider' => isset($headers[$value]) && !empty($items),
+                'url' => (new moodle_url($base, [$param => $value]))->out(false),
+                'text' => $text,
+                'description' => is_array($option) ? ($option['description'] ?? '') : '',
+                'selected' => $isselected,
+            ];
         }
-        $trigger = html_writer::tag(
-            'button',
-            html_writer::span(s($label) . ':', 'lmc-trigger-key') . ' ' . html_writer::span(s($current)) .
-                html_writer::span('', 'lmc-chevron', ['aria-hidden' => 'true']),
-            [
-                'type' => 'button',
-                'id' => $id,
-                'class' => 'lmc-btn lmc-btn-sm lmc-dropdown-trigger',
-                self::toggle_attribute() => 'dropdown',
-                'aria-haspopup' => 'menu',
-                'aria-expanded' => 'false',
-            ]
-        );
-        return html_writer::div(
-            $trigger . html_writer::div($items, 'dropdown-menu lmc-menu', ['role' => 'menu', 'aria-labelledby' => $id]),
-            'dropdown lmc-dropdown'
-        );
+        return self::render('dropdown', [
+            'id' => html_writer::random_id('lmc-dd-'),
+            'label' => $label,
+            'current' => $current,
+            'toggle' => self::toggle_attribute(),
+            'items' => $items,
+        ]);
     }
 
     /**
@@ -157,21 +141,26 @@ class ui {
      * @return string
      */
     public static function select(string $name, array $options, $selected, array $attributes = []): string {
-        $html = '';
+        $items = [];
         foreach ($options as $key => $option) {
             if (is_array($option)) {
-                $group = '';
+                $group = [];
                 foreach ($option as $value => $text) {
-                    $group .= self::option((string) $value, $text, $selected);
+                    $group[] = self::option((string) $value, $text, $selected);
                 }
-                $html .= html_writer::tag('optgroup', $group, ['label' => $key]);
+                $items[] = ['isgroup' => true, 'label' => $key, 'options' => $group];
             } else {
-                $html .= self::option((string) $key, $option, $selected);
+                $items[] = self::option((string) $key, $option, $selected);
             }
         }
-        $attributes['name'] = $name;
-        $attributes['class'] = trim('lmc-select custom-select form-select ' . ($attributes['class'] ?? ''));
-        return html_writer::tag('select', $html, $attributes);
+        $class = trim('lmc-select custom-select form-select ' . ($attributes['class'] ?? ''));
+        unset($attributes['class'], $attributes['name']);
+        return self::render('select', [
+            'name' => $name,
+            'class' => $class,
+            'attributes' => self::attributes($attributes),
+            'options' => $items,
+        ]);
     }
 
     /**
@@ -184,12 +173,41 @@ class ui {
      * @return string
      */
     public static function switch(string $name, bool $checked, string $label, string $help = ''): string {
-        $id = html_writer::random_id('lmc-sw-');
-        $input = html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => 0]) .
-            html_writer::empty_tag('input', ['type' => 'checkbox', 'role' => 'switch', 'id' => $id, 'name' => $name, 'value' => 1] +
-                ($checked ? ['checked' => 'checked'] : []));
-        $text = html_writer::span(s($label) . ($help !== '' ? html_writer::tag('small', s($help)) : ''), 'lmc-switch-text');
-        return html_writer::tag('label', $input . $text, ['class' => 'lmc-switch', 'for' => $id]);
+        return self::render('switch', [
+            'name' => $name,
+            'id' => html_writer::random_id('lmc-sw-'),
+            'checked' => $checked,
+            'label' => $label,
+            'help' => $help,
+        ]);
+    }
+
+    /**
+     * Render one of the coach's templates.
+     *
+     * @param string $template Template name inside local_lmslabs_coach.
+     * @param array $context
+     * @return string
+     */
+    protected static function render(string $template, array $context): string {
+        global $OUTPUT;
+        return $OUTPUT->render_from_template('local_lmslabs_coach/' . $template, $context);
+    }
+
+    /**
+     * Attributes as a list for a template.
+     *
+     * @param array $attributes name => value
+     * @return array
+     */
+    protected static function attributes(array $attributes): array {
+        $list = [];
+        foreach ($attributes as $name => $value) {
+            if (preg_match('/^[a-z][a-z0-9-]*$/', (string) $name)) {
+                $list[] = ['name' => $name, 'value' => (string) $value];
+            }
+        }
+        return $list;
     }
 
     /**
@@ -203,18 +221,15 @@ class ui {
     }
 
     /**
-     * One option element.
+     * One option, for the select template.
      *
      * @param string $value
      * @param string $text
      * @param string|int|null $selected
-     * @return string
+     * @return array
      */
-    protected static function option(string $value, string $text, $selected): string {
-        $attributes = ['value' => $value];
-        if ($selected !== null && (string) $selected === $value) {
-            $attributes['selected'] = 'selected';
-        }
-        return html_writer::tag('option', s($text), $attributes);
+    protected static function option(string $value, string $text, $selected): array {
+        return ['isgroup' => false, 'value' => $value, 'text' => $text,
+            'selected' => $selected !== null && (string) $selected === $value];
     }
 }

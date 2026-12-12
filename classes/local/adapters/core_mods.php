@@ -275,14 +275,27 @@ class core_mods extends base {
     public static function book(\cm_info $cm, int $userid): array {
         global $DB;
         $total = $DB->count_records('book_chapters', ['bookid' => $cm->instance, 'hidden' => 0]);
-        if (!$total || !\local_lmslabs_coach\local\compat::standard_log_enabled()) {
+        $reader = $total ? \local_lmslabs_coach\local\compat::log_reader() : null;
+        if (!$reader) {
             return [];
         }
-        $read = (int) $DB->count_records_sql(
-            "SELECT COUNT(DISTINCT objectid) FROM {logstore_standard_log}
-            WHERE contextinstanceid = ? AND contextlevel = ? AND userid = ? AND eventname = ?",
-            [$cm->id, CONTEXT_MODULE, $userid, '\mod_book\event\chapter_viewed']
+        // Chapters viewed, read through the log manager (never the log table itself), so any SQL log store works.
+        $chapters = [];
+        $events = $reader->get_events_select_iterator(
+            'contextinstanceid = :cmid AND contextlevel = :level AND userid = :userid AND eventname = :eventname',
+            ['cmid' => $cm->id, 'level' => CONTEXT_MODULE, 'userid' => $userid,
+                'eventname' => '\mod_book\event\chapter_viewed'],
+            'id ASC',
+            0,
+            0
         );
+        foreach ($events as $event) {
+            if ($event) {
+                $chapters[(int) $event->objectid] = true;
+            }
+        }
+        $events->close();
+        $read = count($chapters);
         if (!$read) {
             return [];
         }

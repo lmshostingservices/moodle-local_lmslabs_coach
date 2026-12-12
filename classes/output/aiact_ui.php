@@ -29,6 +29,18 @@ use html_writer;
  */
 class aiact_ui {
     /**
+     * Render one of the coach's templates.
+     *
+     * @param string $template Template name inside local_lmslabs_coach.
+     * @param array $context
+     * @return string
+     */
+    protected static function render(string $template, array $context): string {
+        global $OUTPUT;
+        return $OUTPUT->render_from_template('local_lmslabs_coach/' . $template, $context);
+    }
+
+    /**
      * Open the page wrapper.
      *
      * @return string
@@ -57,11 +69,7 @@ class aiact_ui {
      * @return string
      */
     public static function hero(string $eyebrow, string $title, string $sub, string $aside = ''): string {
-        return html_writer::tag('header', html_writer::div(
-            html_writer::tag('p', s($eyebrow), ['class' => 'lmc-eyebrow']) .
-            html_writer::tag('h1', s($title), ['class' => 'lmc-h1']) .
-            html_writer::tag('p', s($sub), ['class' => 'lmc-sub'])
-        ) . ($aside ? html_writer::div($aside, 'd-flex', ['style' => 'gap:8px;flex-wrap:wrap']) : ''), ['class' => 'lmc-hero']);
+        return self::render('hero', ['eyebrow' => $eyebrow, 'title' => $title, 'sub' => $sub, 'asidehtml' => $aside]);
     }
 
     /**
@@ -70,17 +78,12 @@ class aiact_ui {
      * @param string $title
      * @param string $body HTML.
      * @param string $intro Optional plain text under the heading.
-     * @param array $attrs
+     * @param array $attrs Optional class and id.
      * @return string
      */
     public static function card(string $title, string $body, string $intro = '', array $attrs = []): string {
-        return html_writer::tag(
-            'section',
-            html_writer::tag('h2', s($title), ['class' => 'lmc-h2', 'style' => 'margin-bottom:' . ($intro ? '4px' : '12px')]) .
-            ($intro ? html_writer::tag('p', s($intro), ['class' => 'lmc-muted lmc-small', 'style' => 'margin:0 0 12px']) : '') .
-            $body,
-            ['class' => 'lmc-card' . (isset($attrs['class']) ? ' ' . $attrs['class'] : '')] + $attrs
-        );
+        return self::render('card', ['title' => $title, 'intro' => $intro, 'bodyhtml' => $body,
+            'class' => $attrs['class'] ?? '', 'id' => $attrs['id'] ?? '']);
     }
 
     /**
@@ -102,15 +105,14 @@ class aiact_ui {
         string $action = '',
         bool $detailhtml = false
     ): string {
-        return html_writer::div(
-            html_writer::span(icons::icon($icon), 'lmc-item-icon ' . $tone) .
-            html_writer::div(
-                html_writer::div(s($title), 'lmc-item-title') .
-                ($detail !== '' ? html_writer::div($detailhtml ? $detail : s($detail), 'lmc-item-meta') : ''),
-                'lmc-item-body'
-            ) . $action,
-            'lmc-check'
-        );
+        return self::render('row', [
+            'iconhtml' => icons::icon($icon),
+            'tone' => $tone,
+            'title' => $title,
+            'detail' => $detailhtml ? '' : $detail,
+            'detailhtml' => $detailhtml ? $detail : '',
+            'actionhtml' => $action,
+        ]);
     }
 
     /**
@@ -134,12 +136,7 @@ class aiact_ui {
      * @return string
      */
     public static function tile(string $label, string $figure, string $foot = ''): string {
-        return html_writer::div(
-            html_writer::div(s($label), 'lmc-label') .
-            html_writer::div(s($figure), 'lmc-figure', ['style' => 'font-size:22px']) .
-            ($foot ? html_writer::div($foot, 'lmc-small lmc-muted') : ''),
-            'lmc-card'
-        );
+        return self::render('tile', ['label' => $label, 'figure' => $figure, 'foothtml' => $foot, 'small' => true]);
     }
 
     /**
@@ -150,6 +147,42 @@ class aiact_ui {
      * @return string
      */
     public static function pill(string $text, string $tone = ''): string {
-        return html_writer::span(s($text), 'lmc-pill ' . $tone);
+        return self::render('pill', ['text' => $text, 'class' => trim('lmc-pill ' . $tone), 'iconhtml' => '', 'attributes' => []]);
+    }
+
+    /**
+     * A button-styled link in its own block.
+     *
+     * @param \moodle_url $url
+     * @param string $text
+     * @param string $wrapclass Spacing class for the block.
+     * @return string
+     */
+    public static function button_link(\moodle_url $url, string $text, string $wrapclass = 'lmc-mt-12'): string {
+        return self::render('page_link', ['url' => $url->out(false), 'text' => $text, 'class' => 'lmc-btn lmc-btn-sm',
+            'wrapclass' => $wrapclass]);
+    }
+
+    /**
+     * Cards side by side in a responsive grid.
+     *
+     * @param string $html The cards.
+     * @param string $class Extra classes, for example lmc-grid-auto or lmc-grid-3.
+     * @return string
+     */
+    public static function grid(string $html, string $class = 'lmc-grid-auto'): string {
+        return self::block($html, trim('lmc-grid ' . $class));
+    }
+
+    /**
+     * A spaced block around other parts of the page.
+     *
+     * @param string $html
+     * @param string $class Spacing and layout classes.
+     * @param string $id Optional anchor.
+     * @return string
+     */
+    public static function block(string $html, string $class = 'lmc-mt-16', string $id = ''): string {
+        return self::render('block', ['class' => $class, 'id' => $id, 'bodyhtml' => $html]);
     }
 }

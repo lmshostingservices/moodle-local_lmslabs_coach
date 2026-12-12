@@ -78,13 +78,28 @@ class compat {
     }
 
     /**
-     * Course-level log reader: the standard log store, if enabled.
+     * The site's log reader, through the log manager: the standard log store when it is on, otherwise any enabled
+     * store that can be queried (for example the external database store). Null when no such store is enabled.
+     *
+     * The coach never reads a log table directly, so it keeps working when the standard store is replaced.
+     *
+     * @return \core\log\sql_reader|null
+     */
+    public static function log_reader(): ?\core\log\sql_reader {
+        $readers = get_log_manager()->get_readers('\core\log\sql_reader');
+        if (!$readers) {
+            return null;
+        }
+        return $readers['logstore_standard'] ?? reset($readers);
+    }
+
+    /**
+     * Is there a log store the coach can read (see {@see log_reader()})?
      *
      * @return bool
      */
     public static function standard_log_enabled(): bool {
-        $enabled = explode(',', (string) get_config('tool_log', 'enabled_stores'));
-        return in_array('logstore_standard', $enabled, true);
+        return self::log_reader() !== null;
     }
 
     /**

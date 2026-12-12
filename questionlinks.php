@@ -124,7 +124,7 @@ if (!\local_lmslabs_coach\licensing\licence::has('trainer')) {
     exit;
 }
 
-$rows = '';
+$rows = [];
 foreach ($questions as $question) {
     $options = ['' => get_string('qlinks_none', 'local_lmslabs_coach')];
     if (isset($detailed[$question->questionid])) {
@@ -139,61 +139,34 @@ foreach ($questions as $question) {
     ), 0, false), 140);
     $suggested = !isset($current[$question->questionid])
         ? (question_map::for_question((int) $course->id, (int) $question->questionid)[0]['label'] ?? '') : '';
-    $rows .= html_writer::tag(
-        'li',
-        html_writer::span('Q' . $question->slot, 'lmc-qnum') .
-        html_writer::div(
-            html_writer::div(format_string($question->name), 'lmc-item-title') .
-            html_writer::div(s($preview), 'lmc-item-meta') .
-            ($suggested ? html_writer::div(icons::icon('book', 12) . ' ' . get_string(
-                'qlinks_fromtags',
-                'local_lmslabs_coach',
-                s($suggested)
-            ), 'lmc-item-meta lmc-muted') : ''),
-            'lmc-item-body'
-        ) .
-        ($stats ? ui::badge(
+    $rows[] = [
+        'id' => (int) $question->questionid,
+        'slot' => (int) $question->slot,
+        'name' => format_string($question->name, true, ['context' => $context]),
+        'preview' => $preview,
+        'suggestion' => $suggested ? get_string('qlinks_fromtags', 'local_lmslabs_coach', $suggested) : '',
+        'bookicon' => icons::icon('book', 12),
+        'badgehtml' => $stats ? ui::badge(
             get_string('qlinks_wrong', 'local_lmslabs_coach', $stats['wrongpercent']),
             $stats['wrongpercent'] >= 40 ? 'warning' : 'secondary'
-        ) : '') .
-        ui::select(
+        ) : '',
+        'selecthtml' => ui::select(
             'link[' . $question->questionid . ']',
             $options,
             $current[$question->questionid] ?? '',
             ['aria-label' => get_string('qlinks_selectlabel', 'local_lmslabs_coach', $question->slot)]
         ),
-        ['class' => 'lmc-item lmc-qlink', 'id' => 'q' . $question->questionid]
-    );
+    ];
 }
-
-$html = html_writer::start_tag('div', \local_lmslabs_coach\output\panel::root_attributes());
-$html .= html_writer::start_div('lmc-page');
-$html .= html_writer::tag('header', html_writer::div(
-    html_writer::tag('p', $cm->get_formatted_name(), ['class' => 'lmc-eyebrow']) .
-    html_writer::tag('h1', get_string('qlinks_title', 'local_lmslabs_coach'), ['class' => 'lmc-h1']) .
-    html_writer::tag('p', get_string('qlinks_sub', 'local_lmslabs_coach'), ['class' => 'lmc-sub'])
-), ['class' => 'lmc-hero']);
-if ($questions) {
-    $html .= html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]);
-    $html .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    $html .= html_writer::tag('section', html_writer::tag('ul', $rows, ['class' => 'lmc-list']), ['class' => 'lmc-card']);
-    $html .= html_writer::div(
-        html_writer::link(
-            new moodle_url('/local/lmslabs_coach/cohort.php', ['courseid' => $course->id]),
-            get_string('qlinks_back', 'local_lmslabs_coach'),
-            ['class' => 'lmc-btn']
-        ) .
-        html_writer::tag('button', get_string('qlinks_save', 'local_lmslabs_coach'), ['type' => 'submit',
-        'class' => 'lmc-btn lmc-btn-primary']),
-        'lmc-actions lmc-mt-16'
-    );
-    $html .= html_writer::end_tag('form');
-} else {
-    $html .= html_writer::div(
-        html_writer::tag('p', get_string('qlinks_empty', 'local_lmslabs_coach'), ['class' => 'lmc-sub']),
-        'lmc-card'
-    );
-}
-$html .= html_writer::end_div() . html_writer::end_div();
-echo $html;
+$root = \local_lmslabs_coach\output\panel::root_attributes();
+echo $OUTPUT->render_from_template('local_lmslabs_coach/questionlinks', [
+    'rootclass' => $root['class'],
+    'rootstyle' => $root['style'] ?? '',
+    'quizname' => $cm->get_formatted_name(),
+    'hasquestions' => !empty($rows),
+    'actionurl' => $url->out(false),
+    'sesskey' => sesskey(),
+    'backurl' => (new moodle_url('/local/lmslabs_coach/cohort.php', ['courseid' => $course->id]))->out(false),
+    'questions' => $rows,
+]);
 echo $OUTPUT->footer();

@@ -60,8 +60,15 @@ class nudges {
             'next' => $offset + $limit < count($all) ? $offset + $limit : 0];
     }
 
+    /** @var int Courses handled per batch: every lookup below runs once per batch, never once per learner. */
+    const COURSE_BATCH = 20;
+
     /**
      * Every candidate, in a stable order (course, trigger, learner).
+     *
+     * Courses are handled in batches. Each batch loads everything it needs (completions, grades, visits, open
+     * attempts, finished activities, due dates and overrides, check-ins) in a fixed number of bulk queries, and the
+     * learners are then checked in memory.
      *
      * @param int|null $now
      * @return array
@@ -70,85 +77,183 @@ class nudges {
         global $DB, $CFG;
         require_once($CFG->libdir . '/gradelib.php');
         $now = $now ?? time();
-        $result = [];
-        $courses = $DB->get_records_select(
-            'course',
-            'id <> ? AND visible = 1 AND (enddate = 0 OR enddate > ?)',
-            [SITEID, $now],
-            'id',
-            'id, fullname, enddate'
+        $where = 'id <> :site AND visible = 1 AND (enddate = 0 OR enddate > :now)';
+        $params = ['site' => SITEID, 'now' => $now];
+        $list = trim((string) get_config('local_lmslabs_coach', 'courses'));
+        if ($list !== '') {
+            $ids = array_filter(array_map('intval', preg_split('/[\s,]+/', $list)));
+            if (!$ids) {
+                return [];
+            }
+            [$in, $inparams] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'lc');
+            $where .= " AND id $in";
+            $params += $inparams;
+        }
+        $courses = array_filter(
+            $DB->get_records_select('course', $where, $params, 'id'),
+            fn($course) => self::course_enabled((int) $course->id)
         );
-        foreach ($courses as $course) {
-            if (!self::course_enabled((int) $course->id)) {
-                continue;
-            }
-            $context = \context_course::instance($course->id);
-            $learners = get_enrolled_users($context, 'moodle/course:isincompletionreports', 0, 'u.id', null, 0, 0, true);
-            if (!$learners) {
-                continue;
-            }
-            $ids = array_map('intval', array_keys($learners));
-            [$uin, $uparams] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED);
-            $modinfo = get_fast_modinfo($course);
-            $dated = array_filter($modinfo->get_cms(), fn($cm) => in_array($cm->modname, ['quiz', 'assign'], true)
-                && $cm->visible && !$cm->deletioninprogress && self::may_be_due_soon($cm, $now));
-            $completed = $DB->get_records_select_menu(
-                'course_completions',
-                "course = :course AND timecompleted IS NOT NULL AND userid $uin",
-                ['course' => $course->id] + $uparams,
-                '',
-                'userid, timecompleted'
-            );
-            $weekly = date('N', $now) == 1 ? $DB->get_fieldset_select(
-                'local_lmslabs_coach_prefs',
-                'userid',
-                "weekly = 1 AND enabled = 1 AND userid $uin",
-                $uparams
-            ) : [];
-            $courseitem = \grade_item::fetch_course_item($course->id);
-            $pass = $courseitem && $courseitem->gradepass > 0 && $courseitem->grademax > $courseitem->grademin
-                ? ($courseitem->gradepass - $courseitem->grademin) / ($courseitem->grademax - $courseitem->grademin) : 0;
-            $grades = $pass ? $DB->get_records_select_menu(
-                'grade_grades',
-                "itemid = :itemid AND finalgrade IS NOT NULL AND hidden = 0 AND userid $uin",
-                ['itemid' => $courseitem->id] + $uparams,
-                '',
-                'userid, finalgrade'
-            ) : [];
-            $lastaccess = $DB->get_records_select_menu(
-                'user_lastaccess',
-                "courseid = :course AND userid $uin",
-                ['course' => $course->id] + $uparams,
-                '',
-                'userid, timeaccess'
-            );
-            $open = $DB->get_records_sql(
-                "SELECT qa.id, qa.userid, qa.quiz, qa.timemodified
-                    FROM {quiz_attempts} qa JOIN {quiz} q ON q.id = qa.quiz
-                   WHERE q.course = :course AND qa.state = 'inprogress' AND qa.preview = 0
-                         AND qa.timemodified < :old AND qa.timemodified > :recent AND qa.userid $uin",
-                ['course' => $course->id, 'old' => $now - DAYSECS, 'recent' => $now - 30 * DAYSECS] + $uparams
-            );
+        if (!$courses) {
+            return [];
+        }
+        $weekly = date('N', $now) == 1 ? array_flip(array_map('intval', $DB->get_fieldset_select(
+            'local_lmslabs_coach_prefs',
+            'userid',
+            'weekly = 1 AND enabled = 1'
+        ))) : [];
+        $checkins = journey::due_checkins_by_course($now);
 
-            // Finished activities for everyone in one query, so "what's next" costs nothing per learner.
-            $finishedcms = [];
-            $rs = $DB->get_recordset_sql(
-                "SELECT cmc.id, cmc.userid, cmc.coursemoduleid
-                    FROM {course_modules_completion} cmc JOIN {course_modules} cm ON cm.id = cmc.coursemoduleid
-                   WHERE cm.course = :course AND cmc.completionstate IN (1, 2) AND cmc.userid $uin",
-                ['course' => $course->id] + $uparams
+        $result = [];
+        foreach (array_chunk($courses, self::COURSE_BATCH, true) as $batch) {
+            foreach (self::batch_candidates($batch, $weekly, $checkins, $now) as $candidate) {
+                $result[] = $candidate;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * Candidates for one batch of courses.
+     *
+     * @param \stdClass[] $batch Courses (id, fullname), keyed by id.
+     * @param array $weekly userid => true for learners who asked for a weekly summary (Mondays only).
+     * @param array $checkins courseid => userid list of booked check-ins that are due.
+     * @param int $now
+     * @return array
+     */
+    protected static function batch_candidates(array $batch, array $weekly, array $checkins, int $now): array {
+        global $DB;
+        $result = [];
+
+        // Active learners per course (Moodle's own enrolment API, once per course).
+        $learners = [];
+        foreach ($batch as $course) {
+            $context = \context_course::instance($course->id);
+            $users = get_enrolled_users($context, 'moodle/course:isincompletionreports', 0, 'u.id', null, 0, 0, true);
+            if ($users) {
+                $learners[(int) $course->id] = array_map('intval', array_keys($users));
+            }
+        }
+        if (!$learners) {
+            return [];
+        }
+        [$cin, $cparams] = $DB->get_in_or_equal(array_keys($learners), SQL_PARAMS_NAMED, 'bc');
+
+        // Quizzes and assignments in the batch, and their dates, overrides and extensions in one go.
+        $modinfos = [];
+        $datedcms = [];
+        $allcms = [];
+        foreach (array_keys($learners) as $courseid) {
+            $modinfos[$courseid] = get_fast_modinfo($batch[$courseid]);
+            foreach ($modinfos[$courseid]->get_cms() as $cm) {
+                if (!in_array($cm->modname, ['quiz', 'assign'], true)) {
+                    continue;
+                }
+                $allcms[] = $cm;
+                if ($cm->visible && !$cm->deletioninprogress) {
+                    $datedcms[$courseid][$cm->id] = $cm;
+                }
+            }
+        }
+        $dues = due_dates::for_cms($allcms);
+
+        $completed = [];
+        $rs = $DB->get_recordset_select(
+            'course_completions',
+            "course $cin AND timecompleted IS NOT NULL",
+            $cparams,
+            '',
+            'id, course, userid, timecompleted'
+        );
+        foreach ($rs as $row) {
+            $completed[(int) $row->course][(int) $row->userid] = (int) $row->timecompleted;
+        }
+        $rs->close();
+
+        $items = $DB->get_records_select(
+            'grade_items',
+            "itemtype = 'course' AND courseid $cin",
+            $cparams,
+            '',
+            'id, courseid, gradepass, grademax, grademin'
+        );
+        $passitems = [];
+        foreach ($items as $item) {
+            if ($item->gradepass > 0 && $item->grademax > $item->grademin) {
+                $passitems[(int) $item->courseid] = $item;
+            }
+        }
+        $grades = [];
+        if ($passitems) {
+            [$iin, $iparams] = $DB->get_in_or_equal(array_map(fn($i) => (int) $i->id, $passitems), SQL_PARAMS_NAMED, 'gi');
+            $rs = $DB->get_recordset_select(
+                'grade_grades',
+                "itemid $iin AND finalgrade IS NOT NULL AND hidden = 0",
+                $iparams,
+                '',
+                'id, itemid, userid, finalgrade'
             );
             foreach ($rs as $row) {
-                $finishedcms[(int) $row->userid][(int) $row->coursemoduleid] = true;
+                $grades[(int) $row->itemid][(int) $row->userid] = (float) $row->finalgrade;
             }
             $rs->close();
+        }
+
+        $lastaccess = [];
+        $rs = $DB->get_recordset_select('user_lastaccess', "courseid $cin", $cparams, '', 'id, courseid, userid, timeaccess');
+        foreach ($rs as $row) {
+            $lastaccess[(int) $row->courseid][(int) $row->userid] = (int) $row->timeaccess;
+        }
+        $rs->close();
+
+        $open = [];
+        $rs = $DB->get_recordset_sql(
+            "SELECT qa.id, q.course, qa.userid, qa.quiz, qa.timemodified
+               FROM {quiz_attempts} qa
+               JOIN {quiz} q ON q.id = qa.quiz
+              WHERE q.course $cin AND qa.state = 'inprogress' AND qa.preview = 0
+                    AND qa.timemodified < :old AND qa.timemodified > :recent
+           ORDER BY qa.id",
+            $cparams + ['old' => $now - DAYSECS, 'recent' => $now - 30 * DAYSECS]
+        );
+        foreach ($rs as $row) {
+            $open[(int) $row->course][] = $row;
+        }
+        $rs->close();
+
+        // Finished activities for everyone in one query, so "what's next" costs nothing per learner.
+        $finishedcms = [];
+        $rs = $DB->get_recordset_sql(
+            "SELECT cmc.id, cm.course, cmc.userid, cmc.coursemoduleid
+               FROM {course_modules_completion} cmc
+               JOIN {course_modules} cm ON cm.id = cmc.coursemoduleid
+              WHERE cm.course $cin AND cmc.completionstate IN (1, 2)",
+            $cparams
+        );
+        foreach ($rs as $row) {
+            $finishedcms[(int) $row->course][(int) $row->userid][(int) $row->coursemoduleid] = true;
+        }
+        $rs->close();
+
+        foreach ($learners as $courseid => $ids) {
+            $course = $batch[$courseid];
+            $context = \context_course::instance($courseid);
+            $modinfo = $modinfos[$courseid];
+            $dated = array_filter($datedcms[$courseid] ?? [], fn($cm) => $dues->may_be_due_soon($cm, $now));
+            $courseitem = $passitems[$courseid] ?? null;
+            $pass = $courseitem
+                ? ($courseitem->gradepass - $courseitem->grademin) / ($courseitem->grademax - $courseitem->grademin) : 0;
+            $coursegrades = $courseitem ? ($grades[(int) $courseitem->id] ?? []) : [];
+            $coursecompleted = $completed[$courseid] ?? [];
+            $courseaccess = $lastaccess[$courseid] ?? [];
+            $coursefinished = $finishedcms[$courseid] ?? [];
+            $coursecheckins = array_flip($checkins[$courseid] ?? []);
             $coursename = format_string($course->fullname, true, ['context' => $context]);
-            $checkins = journey::due_checkins((int) $course->id, $now);
 
             foreach ($ids as $userid) {
                 // Each learner's own view of the course is only built when a trigger needs it: on a big site most
                 // learners match nothing, and building it for everyone is what made this slow.
-                $done = isset($completed[$userid]);
+                $done = isset($coursecompleted[$userid]);
                 $usermodinfo = null;
                 $next = false;
                 $nextcandidate = function (string $trigger) use (
@@ -156,19 +261,20 @@ class nudges {
                     &$next,
                     $course,
                     $userid,
-                    $finishedcms,
+                    $coursefinished,
+                    $dues,
                     $now,
                     $coursename
                 ) {
                     if ($next === false) {
                         $usermodinfo = $usermodinfo ?? get_fast_modinfo($course, $userid);
-                        $next = self::next_cm($usermodinfo, $finishedcms[$userid] ?? []);
+                        $next = self::next_cm($usermodinfo, $coursefinished[$userid] ?? []);
                     }
                     $nextdue = 0;
                     if ($next && $next->modname === 'quiz') {
-                        $nextdue = dates::quiz_close($next, $userid);
+                        $nextdue = $dues->quiz_close($next, $userid);
                     } else if ($next && $next->modname === 'assign') {
-                        $nextdue = dates::assign_due($next, $userid);
+                        $nextdue = $dues->assign_due($next, $userid);
                     }
                     return self::candidate(
                         $trigger,
@@ -182,7 +288,7 @@ class nudges {
                 };
                 if (!$done) {
                     foreach ($dated as $cm) {
-                        if (!empty($finishedcms[$userid][$cm->id])) {
+                        if (!empty($coursefinished[$userid][$cm->id])) {
                             continue;
                         }
                         $usermodinfo = $usermodinfo ?? get_fast_modinfo($course, $userid);
@@ -191,12 +297,12 @@ class nudges {
                             continue;
                         }
                         if ($cm->modname === 'quiz') {
-                            $due = dates::quiz_close($ucm, $userid);
+                            $due = $dues->quiz_close($ucm, $userid);
                             $finished = false;
                         } else {
-                            $due = dates::assign_due($ucm, $userid);
+                            $due = $dues->assign_due($ucm, $userid);
                             $submission = $due >= $now && $due <= $now + 2 * DAYSECS
-                                ? dates::assign_submission($ucm, $userid) : null;
+                                ? $dues->assign_submission($ucm, $userid) : null;
                             $finished = $submission && $submission->status === 'submitted';
                         }
                         if ($due >= $now && $due <= $now + 2 * DAYSECS && !$finished) {
@@ -212,31 +318,35 @@ class nudges {
                         }
                     }
                     if (
-                        !empty($lastaccess[$userid]) && $lastaccess[$userid] < $now - 7 * DAYSECS
-                            && $lastaccess[$userid] > $now - 60 * DAYSECS
+                        !empty($courseaccess[$userid]) && $courseaccess[$userid] < $now - 7 * DAYSECS
+                            && $courseaccess[$userid] > $now - 60 * DAYSECS
                     ) {
                         $result[] = $nextcandidate('inactive');
                     }
                     if (
-                        $pass && isset($grades[$userid]) && $courseitem->grademax > $courseitem->grademin
-                            && ($grades[$userid] - $courseitem->grademin) / ($courseitem->grademax - $courseitem->grademin)
+                        $pass && isset($coursegrades[$userid])
+                            && ($coursegrades[$userid] - $courseitem->grademin) / ($courseitem->grademax - $courseitem->grademin)
                             < $pass
                     ) {
                         $result[] = $nextcandidate('belowpass');
                     }
                 }
-                if ($done && $completed[$userid] > $now - DAYSECS) {
+                if ($done && $coursecompleted[$userid] > $now - DAYSECS) {
                     $result[] = self::candidate('completed', $userid, (int) $course->id, 0, $coursename, 0, $coursename);
                 }
-                if (!$done && in_array($userid, array_map('intval', $weekly), true)) {
+                if (!$done && isset($weekly[$userid])) {
                     $result[] = $nextcandidate('weekly');
                 }
-                if (!$done && in_array($userid, $checkins, true)) {
+                if (!$done && isset($coursecheckins[$userid])) {
                     // The learner booked this check-in at wrap-up ("Tomorrow evening").
                     $result[] = $nextcandidate('checkin');
                 }
             }
-            foreach ($open as $attempt) {
+            $enrolled = array_flip($ids);
+            foreach ($open[$courseid] ?? [] as $attempt) {
+                if (!isset($enrolled[(int) $attempt->userid])) {
+                    continue;
+                }
                 $cm = $modinfo->get_instances_of('quiz')[$attempt->quiz] ?? null;
                 if ($cm && get_fast_modinfo($course, (int) $attempt->userid)->get_cm($cm->id)->uservisible) {
                     $result[] = self::candidate(
@@ -252,29 +362,6 @@ class nudges {
             }
         }
         return $result;
-    }
-
-    /**
-     * Could this quiz or assignment be due in the next two days for anyone? False when neither the activity date, nor
-     * any override or extension, falls in that window, so no learner needs to be checked one by one.
-     *
-     * @param \cm_info $cm
-     * @param int $now
-     * @return bool
-     */
-    protected static function may_be_due_soon(\cm_info $cm, int $now): bool {
-        global $DB;
-        $from = $now;
-        $to = $now + 2 * DAYSECS;
-        if ($cm->modname === 'quiz') {
-            $base = (int) $DB->get_field('quiz', 'timeclose', ['id' => $cm->instance]);
-            return ($base >= $from && $base <= $to)
-                || $DB->record_exists_select('quiz_overrides', 'quiz = ? AND timeclose IS NOT NULL', [$cm->instance]);
-        }
-        $base = (int) $DB->get_field('assign', 'duedate', ['id' => $cm->instance]);
-        return ($base >= $from && $base <= $to)
-            || $DB->record_exists_select('assign_overrides', 'assignid = ? AND duedate IS NOT NULL', [$cm->instance])
-            || $DB->record_exists_select('assign_user_flags', 'assignment = ? AND extensionduedate >= ?', [$cm->instance, $from]);
     }
 
     /**

@@ -62,96 +62,46 @@ $connected = $DB->count_records_select(
     [$USER->id, time()]
 );
 
-\local_lmslabs_coach\output\panel::appearance();
-echo $OUTPUT->header();
-echo html_writer::start_tag('div', \local_lmslabs_coach\output\panel::root_attributes()) . html_writer::start_div('lmc-page');
-echo html_writer::tag('header', html_writer::div(
-    html_writer::tag('p', get_string('pluginname', 'local_lmslabs_coach'), ['class' => 'lmc-eyebrow']) .
-    html_writer::tag('h1', get_string('mycoach', 'local_lmslabs_coach'), ['class' => 'lmc-h1']) .
-    html_writer::tag('p', get_string('mycoach_sub', 'local_lmslabs_coach'), ['class' => 'lmc-sub'])
-), ['class' => 'lmc-hero']);
-
-// Nudges.
+$plugin = 'local_lmslabs_coach';
 $hours = [];
 for ($h = 0; $h < 24; $h++) {
     $hours[$h] = sprintf('%02d:00', $h);
 }
-$form = html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]) .
-    html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
-    html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'prefs']) .
-    html_writer::div(ui::switch('enabled', (bool) $p['enabled'], get_string('pref_enabled', 'local_lmslabs_coach')), 'lmc-check') .
-    html_writer::div(ui::switch('weekly', (bool) $p['weekly'], get_string('pref_weekly', 'local_lmslabs_coach')), 'lmc-check') .
-    html_writer::div(html_writer::div(
-        html_writer::span(get_string('pref_quiet', 'local_lmslabs_coach')) .
-        ui::select('quietstart', $hours, $p['quietstart'], ['class' => 'lmc-select-sm',
-            'aria-label' => get_string('pref_quiet_start', 'local_lmslabs_coach')]) .
-        html_writer::span(get_string('pref_quiet_to', 'local_lmslabs_coach')) .
-        ui::select('quietend', $hours, $p['quietend'], ['class' => 'lmc-select-sm',
-            'aria-label' => get_string('pref_quiet_end', 'local_lmslabs_coach')]),
-        'lmc-field lmc-field-stack'
-    ), 'lmc-check') .
-    html_writer::div(html_writer::div(
-        html_writer::span(get_string('pref_max', 'local_lmslabs_coach')) .
-        ui::select('maxperday', [1 => 1, 2 => 2, 3 => 3], max(1, $p['maxperday']), ['class' => 'lmc-select-sm',
-            'aria-label' => get_string('pref_max', 'local_lmslabs_coach')]),
-        'lmc-field'
-    ), 'lmc-check') .
-    html_writer::tag('button', get_string('savechanges'), ['type' => 'submit', 'class' => 'lmc-btn lmc-btn-primary lmc-mt-8']) .
-    html_writer::end_tag('form');
-
-// Notes.
-$list = '';
+$notes = [];
 foreach (notes::list((int) $USER->id) as $note) {
-    $delete = new moodle_url($PAGE->url, ['action' => 'deletenote', 'id' => $note['id'], 'sesskey' => sesskey()]);
-    $list .= html_writer::tag('li', html_writer::span(icons::icon('book'), 'lmc-item-icon') .
-        html_writer::div(html_writer::div(s($note['topic'] ?: get_string('note', 'local_lmslabs_coach')), 'lmc-item-title') .
-        html_writer::div(s($note['note']), 'lmc-item-meta'), 'lmc-item-body') .
-        html_writer::link(
-            $delete,
-            icons::icon('trash', 16),
-            ['class' => 'lmc-btn lmc-btn-sm lmc-btn-ghost lmc-btn-icon lmc-btn-danger',
-                'title' => get_string('delete'), 'aria-label' => get_string('notes_delete', 'local_lmslabs_coach', $note['topic']
-                    ?: get_string('note', 'local_lmslabs_coach'))]
-        ), ['class' => 'lmc-item']);
+    $title = $note['topic'] ?: get_string('note', $plugin);
+    $notes[] = [
+        'title' => $title,
+        'note' => $note['note'],
+        'iconhtml' => icons::icon('book'),
+        'deleteicon' => icons::icon('trash', 16),
+        'deleteurl' => (new moodle_url($PAGE->url, ['action' => 'deletenote', 'id' => $note['id'],
+            'sesskey' => sesskey()]))->out(false),
+        'arialabel' => get_string('notes_delete', $plugin, $title),
+    ];
 }
+$switch = fn(string $name, string $label) => ['name' => $name, 'id' => html_writer::random_id('lmc-sw-'),
+    'checked' => (bool) $p[$name], 'label' => get_string($label, $plugin), 'help' => ''];
+$root = \local_lmslabs_coach\output\panel::root_attributes();
 
-echo html_writer::div(
-    html_writer::div(
-        html_writer::tag('h2', get_string('nudges_heading', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-        html_writer::tag('p', get_string('nudges_desc', 'local_lmslabs_coach'), ['class' => 'lmc-muted lmc-small']) . $form,
-        'lmc-card'
-    ) .
-    html_writer::div(html_writer::tag('h2', get_string('notes_heading', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-        html_writer::tag('p', get_string('notes_desc', 'local_lmslabs_coach'), ['class' => 'lmc-muted lmc-small']) .
-        ($list ? html_writer::tag('ul', $list, ['class' => 'lmc-list']) :
-            html_writer::div(get_string('notes_empty', 'local_lmslabs_coach'), 'lmc-muted lmc-small')), 'lmc-card'),
-    'lmc-grid lmc-grid-auto'
-);
-
-$disconnect = new moodle_url($PAGE->url, ['action' => 'disconnect', 'sesskey' => sesskey()]);
-echo html_writer::div(html_writer::div(
-    html_writer::div(
-        html_writer::tag('h2', get_string('connections_heading', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-        html_writer::tag(
-            'p',
-            get_string($connected ? 'connections_on' : 'connections_off', 'local_lmslabs_coach'),
-            ['class' => 'lmc-muted lmc-small lmc-mt-4 lmc-mb-0']
-        )
-    ) .
-    html_writer::div(
-        html_writer::link(
-            new moodle_url('/local/lmslabs_coach/ownai.php'),
-            get_string('ownai_manage', 'local_lmslabs_coach'),
-            ['class' => 'lmc-btn']
-        ) .
-        ($connected ? html_writer::link(
-            $disconnect,
-            get_string('disconnect', 'local_lmslabs_coach'),
-            ['class' => 'lmc-btn lmc-btn-danger']
-        ) : ''),
-        'lmc-actions'
-    ),
-    'lmc-card-head lmc-mb-0'
-), 'lmc-card lmc-mt-16');
-echo html_writer::end_div() . html_writer::end_div();
+\local_lmslabs_coach\output\panel::appearance();
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_lmslabs_coach/mycoach', [
+    'rootclass' => $root['class'],
+    'rootstyle' => $root['style'] ?? '',
+    'actionurl' => $PAGE->url->out(false),
+    'sesskey' => sesskey(),
+    'switches' => [$switch('enabled', 'pref_enabled'), $switch('weekly', 'pref_weekly')],
+    'quietstarthtml' => ui::select('quietstart', $hours, $p['quietstart'], ['class' => 'lmc-select-sm',
+        'aria-label' => get_string('pref_quiet_start', $plugin)]),
+    'quietendhtml' => ui::select('quietend', $hours, $p['quietend'], ['class' => 'lmc-select-sm',
+        'aria-label' => get_string('pref_quiet_end', $plugin)]),
+    'maxhtml' => ui::select('maxperday', [1 => 1, 2 => 2, 3 => 3], max(1, $p['maxperday']), ['class' => 'lmc-select-sm',
+        'aria-label' => get_string('pref_max', $plugin)]),
+    'notes' => $notes,
+    'hasnotes' => !empty($notes),
+    'connected' => (bool) $connected,
+    'ownaiurl' => (new moodle_url('/local/lmslabs_coach/ownai.php'))->out(false),
+    'disconnecturl' => (new moodle_url($PAGE->url, ['action' => 'disconnect', 'sesskey' => sesskey()]))->out(false),
+]);
 echo $OUTPUT->footer();

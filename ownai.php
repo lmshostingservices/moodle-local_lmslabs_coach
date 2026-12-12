@@ -28,7 +28,6 @@ require(__DIR__ . '/../../config.php');
 use local_lmslabs_coach\local\ai_apps;
 use local_lmslabs_coach\local\learning_style;
 use local_lmslabs_coach\output\icons;
-use local_lmslabs_coach\output\ui;
 
 require_login(null, false);
 if (isguestuser()) {
@@ -77,279 +76,89 @@ $connections = ai_apps::connections((int) $USER->id);
 $style = learning_style::get((int) $USER->id);
 
 \local_lmslabs_coach\output\panel::appearance();
-$PAGE->requires->js_amd_inline("
-require([], function() {
-    document.querySelectorAll('[data-lmc-copy]').forEach(function(button) {
-        button.addEventListener('click', function() {
-            var target = document.getElementById(button.getAttribute('data-lmc-copy'));
-            if (!target || !navigator.clipboard) {
-                return;
-            }
-            navigator.clipboard.writeText(target.value || target.textContent).then(function() {
-                var label = button.querySelector('.lmc-copy-label');
-                var was = label.textContent;
-                label.textContent = button.getAttribute('data-lmc-copied');
-                setTimeout(function() { label.textContent = was; }, 1800);
-            });
-        });
-    });
-});");
-echo $OUTPUT->header();
+$PAGE->requires->js_call_amd('local_lmslabs_coach/copy_button', 'init');
 
-$html = html_writer::start_tag('div', \local_lmslabs_coach\output\panel::root_attributes());
-$html .= html_writer::start_div('lmc-page lmc-ownai');
-$html .= html_writer::tag('header', html_writer::div(
-    html_writer::tag('p', get_string('pluginname', 'local_lmslabs_coach'), ['class' => 'lmc-eyebrow']) .
-    html_writer::tag('h1', get_string('ownai_title', 'local_lmslabs_coach'), ['class' => 'lmc-h1']) .
-    html_writer::tag('p', get_string('ownai_sub', 'local_lmslabs_coach'), ['class' => 'lmc-sub'])
-), ['class' => 'lmc-hero']);
-
-if (!$enabled) {
-    $html .= html_writer::div(html_writer::div(
-        html_writer::span(icons::icon('lock', 16), 'lmc-item-icon') .
-        html_writer::div(
-            html_writer::div(get_string('ownai_off_title', 'local_lmslabs_coach'), 'lmc-item-title') .
-            html_writer::div(get_string('ownai_off', 'local_lmslabs_coach'), 'lmc-item-meta'),
-            'lmc-item-body'
-        ),
-        'lmc-item'
-    ), 'lmc-card lmc-mb-16');
-} else {
-    // Step 1: the connector address.
-    $address = $connector !== '' ?
-        html_writer::div(
-            html_writer::empty_tag('input', ['type' => 'text', 'readonly' => 'readonly', 'value' => $connector,
-                'id' => 'lmc-ownai-url', 'class' => 'lmc-input lmc-ownai-url',
-                'aria-label' => get_string('ownai_address', 'local_lmslabs_coach')]) .
-            html_writer::tag('button', icons::icon('copy', 16) . html_writer::span(get_string(
-                'ownai_copy',
-                'local_lmslabs_coach'
-            ), 'lmc-copy-label'), ['type' => 'button', 'class' => 'lmc-btn',
-                'data-lmc-copy' => 'lmc-ownai-url', 'data-lmc-copied' => get_string('ownai_copied', 'local_lmslabs_coach')]),
-            'lmc-ownai-copyrow'
-        ) :
-        html_writer::div(get_string('ownai_noaddress', 'local_lmslabs_coach'), 'lmc-small lmc-muted');
-
-    // The apps the organisation allows, each with its own steps.
-    $apps = '';
-    foreach (['claude' => 'sparkles', 'chatgpt' => 'messagetext', 'other' => 'plug'] as $app => $icon) {
-        if (!in_array($app, $allowed, true)) {
-            continue;
-        }
-        $steps = '';
-        foreach ([1, 2, 3] as $n) {
-            $steps .= html_writer::tag('li', get_string('ownai_' . $app . '_step' . $n, 'local_lmslabs_coach'));
-        }
-        $apps .= html_writer::div(
-            html_writer::div(
-                html_writer::span(icons::icon($icon, 20), 'lmc-ownai-appicon') .
-                html_writer::div(
-                    html_writer::tag('h3', $app === 'other' ? get_string('ownai_otherapps', 'local_lmslabs_coach')
-                        : ai_apps::name($app), ['class' => 'lmc-item-title']) .
-                    html_writer::div(get_string('ownai_' . $app . '_plan', 'local_lmslabs_coach'), 'lmc-item-meta'),
-                    'lmc-item-body'
-                ),
-                'lmc-ownai-apphead'
-            ) .
-            html_writer::tag('ol', $steps, ['class' => 'lmc-ownai-steps']),
-            'lmc-card lmc-ownai-app'
-        );
+$plugin = 'local_lmslabs_coach';
+$apps = [];
+foreach (['claude' => 'sparkles', 'chatgpt' => 'messagetext', 'other' => 'plug'] as $app => $icon) {
+    if (!in_array($app, $allowed, true)) {
+        continue;
     }
-    $html .= html_writer::tag(
-        'section',
-        html_writer::div(
-            html_writer::span('1', 'lmc-ownai-num', ['aria-hidden' => 'true']) .
-            html_writer::div(
-                html_writer::tag('h2', get_string('ownai_step_address', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-                html_writer::tag(
-                    'p',
-                    get_string('ownai_step_address_desc', 'local_lmslabs_coach'),
-                    ['class' => 'lmc-small lmc-muted lmc-mb-8']
-                ) . $address,
-                'lmc-flex-1'
-            ),
-            'lmc-ownai-stephead'
-        ),
-        ['class' => 'lmc-card lmc-mb-16']
-    );
-    $html .= html_writer::tag(
-        'section',
-        html_writer::div(
-            html_writer::span('2', 'lmc-ownai-num', ['aria-hidden' => 'true']) .
-            html_writer::div(
-                html_writer::tag('h2', get_string('ownai_step_app', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-                html_writer::tag(
-                    'p',
-                    get_string('ownai_step_app_desc', 'local_lmslabs_coach'),
-                    ['class' => 'lmc-small lmc-muted lmc-mb-0']
-                ),
-                'lmc-flex-1'
-            ),
-            'lmc-ownai-stephead lmc-mb-16'
-        ) .
-        ($apps !== '' ? html_writer::div($apps, 'lmc-ownai-apps') :
-            html_writer::div(get_string('ownai_noapps', 'local_lmslabs_coach'), 'lmc-small lmc-muted')),
-        ['class' => 'lmc-mb-16']
-    );
+    $apps[] = [
+        'title' => $app === 'other' ? get_string('ownai_otherapps', $plugin) : ai_apps::name($app),
+        'plan' => get_string('ownai_' . $app . '_plan', $plugin),
+        'iconhtml' => icons::icon($icon, 20),
+        'steps' => array_map(fn($n) => ['text' => get_string('ownai_' . $app . '_step' . $n, $plugin)], [1, 2, 3]),
+    ];
 }
-
-// What the AI can and can't do.
-$cans = '';
-foreach (['own', 'material', 'style', 'yes'] as $key) {
-    $cans .= html_writer::tag(
-        'li',
-        html_writer::span(icons::icon('check', 16), 'lmc-item-icon is-success') .
-        html_writer::div(get_string('ownai_can_' . $key, 'local_lmslabs_coach'), 'lmc-item-body lmc-small'),
-        ['class' => 'lmc-item']
-    );
-}
-$cants = '';
-foreach (['others', 'exam', 'submit', 'grade'] as $key) {
-    $cants .= html_writer::tag(
-        'li',
-        html_writer::span(icons::icon('x', 16), 'lmc-item-icon is-danger') .
-        html_writer::div(get_string('ownai_cant_' . $key, 'local_lmslabs_coach'), 'lmc-item-body lmc-small'),
-        ['class' => 'lmc-item']
-    );
-}
-$html .= html_writer::div(
-    html_writer::div(html_writer::tag('h2', get_string('ownai_can', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-        html_writer::tag('ul', $cans, ['class' => 'lmc-list']), 'lmc-card') .
-    html_writer::div(html_writer::tag('h2', get_string('ownai_cant', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-        html_writer::tag('ul', $cants, ['class' => 'lmc-list']), 'lmc-card'),
-    'lmc-grid lmc-cols-2 lmc-mb-16'
+$items = fn(string $prefix, array $keys, string $icon) => array_map(
+    fn($key) => ['text' => get_string($prefix . $key, $plugin), 'iconhtml' => icons::icon($icon, 16)],
+    $keys
 );
-
-// How I like to learn: chunk size and format as choice cards, then switches.
-$choice = function (string $name, string $value, bool $checked, string $icon, string $label, string $hint): string {
-    $id = html_writer::random_id('lmc-st-');
-    return html_writer::empty_tag('input', ['type' => 'radio', 'name' => $name, 'value' => $value, 'id' => $id,
-            'class' => 'lmc-choice-input'] + ($checked ? ['checked' => 'checked'] : [])) .
-        html_writer::tag('label', html_writer::span(icons::icon($icon, 20), 'lmc-choice-icon') .
-            html_writer::span(
-                html_writer::span(s($label), 'lmc-choice-label') . html_writer::span(s($hint), 'lmc-choice-hint'),
-                'lmc-choice-text'
-            ), ['for' => $id, 'class' => 'lmc-choice']);
+$choices = function (string $name, array $options) use ($style, $plugin): array {
+    $result = [];
+    foreach ($options as $value => $icon) {
+        $result[] = [
+            'name' => $name,
+            'value' => $value,
+            'id' => html_writer::random_id('lmc-st-'),
+            'checked' => $style[$name] === $value,
+            'iconhtml' => icons::icon($icon, 20),
+            'label' => get_string('style_' . $name . '_' . $value, $plugin),
+            'hint' => get_string('style_' . $name . '_' . $value . '_hint', $plugin),
+        ];
+    }
+    return $result;
 };
-$chunks = '';
-foreach (['short' => 'stopwatch', 'standard' => 'hourglass', 'long' => 'bookopen'] as $value => $icon) {
-    $chunks .= $choice(
-        'chunk',
-        $value,
-        $style['chunk'] === $value,
-        $icon,
-        get_string('style_chunk_' . $value, 'local_lmslabs_coach'),
-        get_string(
-            'style_chunk_' . $value . '_hint',
-            'local_lmslabs_coach'
-        )
-    );
-}
-$formats = '';
-foreach (['steps' => 'listcheck', 'summary' => 'eye', 'story' => 'comments', 'questions' => 'helpcircle'] as $value => $icon) {
-    $formats .= $choice(
-        'format',
-        $value,
-        $style['format'] === $value,
-        $icon,
-        get_string('style_format_' . $value, 'local_lmslabs_coach'),
-        get_string(
-            'style_format_' . $value . '_hint',
-            'local_lmslabs_coach'
-        )
-    );
-}
-$switches = '';
-foreach (['plain', 'checks', 'focus', 'examples'] as $flag) {
-    $switches .= html_writer::div(ui::switch(
-        $flag,
-        $style[$flag],
-        get_string('style_' . $flag, 'local_lmslabs_coach'),
-        get_string('style_' . $flag . '_hint', 'local_lmslabs_coach')
-    ), 'lmc-check');
-}
-$html .= html_writer::tag(
-    'section',
-    html_writer::tag('h2', get_string('style_heading', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-    html_writer::tag('p', get_string('style_desc', 'local_lmslabs_coach'), ['class' => 'lmc-small lmc-muted']) .
-    html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]) .
-    html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]) .
-    html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'style']) .
-    html_writer::tag(
-        'fieldset',
-        html_writer::tag(
-            'legend',
-            get_string('style_chunk', 'local_lmslabs_coach'),
-            ['class' => 'lmc-label']
-        ) . html_writer::div($chunks, 'lmc-choices lmc-choices-tiles lmc-ownai-choices'),
-        ['class' => 'lmc-ls-fieldset']
-    ) .
-    html_writer::tag(
-        'fieldset',
-        html_writer::tag(
-            'legend',
-            get_string('style_format', 'local_lmslabs_coach'),
-            ['class' => 'lmc-label']
-        ) . html_writer::div($formats, 'lmc-choices lmc-choices-tiles lmc-ownai-choices'),
-        ['class' => 'lmc-ls-fieldset lmc-mt-16']
-    ) .
-    html_writer::div($switches, 'lmc-mt-16') .
-    html_writer::div(
-        html_writer::span(
-            icons::icon('userlock', 12) . ' ' . get_string('style_private', 'local_lmslabs_coach'),
-            'lmc-small lmc-muted lmc-flex-1'
-        ) .
-        html_writer::tag('button', get_string('savechanges'), ['type' => 'submit', 'class' => 'lmc-btn lmc-btn-primary']),
-        'lmc-actions lmc-mt-16'
-    ) .
-    html_writer::end_tag('form'),
-    ['class' => 'lmc-card lmc-mb-16', 'id' => 'style']
-);
-
-// Connected apps.
-$list = '';
+$switches = array_map(fn($flag) => [
+    'name' => $flag,
+    'id' => html_writer::random_id('lmc-sw-'),
+    'checked' => (bool) $style[$flag],
+    'label' => get_string('style_' . $flag, $plugin),
+    'help' => get_string('style_' . $flag . '_hint', $plugin),
+], ['plain', 'checks', 'focus', 'examples']);
+$list = [];
 foreach ($connections as $connection) {
-    $disconnect = new moodle_url($url, ['action' => 'disconnect', 'app' => $connection['key'],
-        'sesskey' => sesskey()]);
-    $meta = get_string('ownai_since', 'local_lmslabs_coach', userdate(
-        $connection['since'],
-        get_string('strftimedate', 'langconfig')
-    ));
+    $meta = get_string('ownai_since', $plugin, userdate($connection['since'], get_string('strftimedate', 'langconfig')));
     if ($connection['lastused']) {
-        $meta .= ' · ' . get_string('ownai_lastused', 'local_lmslabs_coach', userdate(
+        $meta .= ' · ' . get_string('ownai_lastused', $plugin, userdate(
             $connection['lastused'],
             get_string('strftimedatetimeshort', 'langconfig')
         ));
     }
-    $list .= html_writer::tag(
-        'li',
-        html_writer::span(icons::icon($connection['app'] === 'chatgpt' ? 'messagetext' :
-            ($connection['app'] === 'claude' ? 'sparkles' : 'plug'), 16), 'lmc-item-icon') .
-        html_writer::div(html_writer::div(s($connection['name']), 'lmc-item-title') . html_writer::div(
-            s($meta),
-            'lmc-item-meta'
-        ), 'lmc-item-body') .
-        html_writer::link(
-            $disconnect,
-            get_string('ownai_disconnect', 'local_lmslabs_coach'),
-            ['class' => 'lmc-btn lmc-btn-sm lmc-btn-danger',
-            'aria-label' => get_string(
-                'ownai_disconnect_app',
-                'local_lmslabs_coach',
-                $connection['name']
-            )]
-        ),
-        ['class' => 'lmc-item']
-    );
+    $list[] = [
+        'name' => $connection['name'],
+        'meta' => $meta,
+        'iconhtml' => icons::icon($connection['app'] === 'chatgpt' ? 'messagetext' :
+            ($connection['app'] === 'claude' ? 'sparkles' : 'plug'), 16),
+        'disconnecturl' => (new moodle_url($url, ['action' => 'disconnect', 'app' => $connection['key'],
+            'sesskey' => sesskey()]))->out(false),
+        'arialabel' => get_string('ownai_disconnect_app', $plugin, $connection['name']),
+    ];
 }
-$html .= html_writer::tag(
-    'section',
-    html_writer::tag('h2', get_string('ownai_connected', 'local_lmslabs_coach'), ['class' => 'lmc-h2']) .
-    ($list !== '' ? html_writer::tag('ul', $list, ['class' => 'lmc-list']) :
-        html_writer::div(get_string('ownai_none', 'local_lmslabs_coach'), 'lmc-small lmc-muted')),
-    ['class' => 'lmc-card', 'id' => 'apps']
-);
+$root = \local_lmslabs_coach\output\panel::root_attributes();
 
-$html .= html_writer::end_div() . html_writer::end_div();
-echo $html;
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_lmslabs_coach/ownai', [
+    'rootclass' => $root['class'],
+    'rootstyle' => $root['style'] ?? '',
+    'enabled' => $enabled,
+    'connector' => $connector,
+    'hasconnector' => $connector !== '',
+    'copyicon' => icons::icon('copy', 16),
+    'lockicon' => icons::icon('lock', 16),
+    'apps' => $apps,
+    'hasapps' => !empty($apps),
+    'cans' => $items('ownai_can_', ['own', 'material', 'style', 'yes'], 'check'),
+    'cants' => $items('ownai_cant_', ['others', 'exam', 'submit', 'grade'], 'x'),
+    'actionurl' => $url->out(false),
+    'sesskey' => sesskey(),
+    'chunks' => $choices('chunk', ['short' => 'stopwatch', 'standard' => 'hourglass', 'long' => 'bookopen']),
+    'formats' => $choices('format', ['steps' => 'listcheck', 'summary' => 'eye', 'story' => 'comments',
+        'questions' => 'helpcircle']),
+    'switches' => $switches,
+    'privateicon' => icons::icon('userlock', 12),
+    'connections' => $list,
+    'hasconnections' => !empty($list),
+]);
 echo $OUTPUT->footer();

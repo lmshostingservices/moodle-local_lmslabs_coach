@@ -96,19 +96,18 @@ class activity {
             }
         }
 
-        if (!compat::standard_log_enabled()) {
+        $reader = compat::log_reader();
+        if (!$reader) {
             return null;
         }
 
-        // 2. The last thing viewed in this course that is not yet complete.
+        // 2. The last thing viewed in this course that is not yet complete, read through the log manager.
         $completion = new \completion_info($course);
-        $events = $DB->get_records_select(
-            'logstore_standard_log',
+        $events = $reader->get_events_select(
             "userid = :userid AND courseid = :courseid AND contextlevel = :level AND crud = 'r'
              AND timecreated > :since",
             ['userid' => $userid, 'courseid' => $course->id, 'level' => CONTEXT_MODULE, 'since' => $now - 60 * DAYSECS],
             'timecreated DESC, id DESC',
-            'id, eventname, contextinstanceid, objectid, objecttable, timecreated',
             0,
             50
         );
@@ -183,20 +182,27 @@ class activity {
         for ($i = $days - 1; $i >= 0; $i--) {
             $result['days'][userdate($now - $i * DAYSECS, '%Y-%m-%d')] = 0;
         }
-        if (!compat::standard_log_enabled()) {
+        $reader = compat::log_reader();
+        if (!$reader) {
             return $result;
         }
 
-        $rs = $DB->get_recordset_select(
-            'logstore_standard_log',
+        $rs = $reader->get_events_select_iterator(
             'userid = :userid AND courseid = :courseid AND timecreated >= :since',
             ['userid' => $userid, 'courseid' => $courseid, 'since' => min($since, $now - 60 * DAYSECS)],
             'timecreated ASC, id ASC',
-            'id, contextlevel, contextinstanceid, timecreated'
+            0,
+            0
         );
         $prev = null;
         $activedays = [];
-        foreach ($rs as $event) {
+        foreach ($rs as $logged) {
+            if (!$logged) {
+                // An event from a plugin that is no longer installed can't be restored; skip it.
+                continue;
+            }
+            $event = (object) ['timecreated' => (int) $logged->timecreated, 'contextlevel' => (int) $logged->contextlevel,
+                'contextinstanceid' => (int) $logged->contextinstanceid];
             $activedays[userdate($event->timecreated, '%Y-%m-%d')] = true;
             if ($event->contextlevel == CONTEXT_MODULE) {
                 $result['viewed'][(int) $event->contextinstanceid] = true;

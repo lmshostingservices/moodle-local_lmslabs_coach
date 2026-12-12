@@ -61,38 +61,24 @@ $tiles .= ui::tile(
 $tiles .= ui::tile(
     get_string('aiact_tile_reports', $plugin),
     (string) $open,
-    html_writer::link($reportsurl, get_string('aiact_tile_reports_foot', $plugin))
+    html_writer::link($reportsurl, s(get_string('aiact_tile_reports_foot', $plugin)))
 );
-echo html_writer::div($tiles, 'lmc-grid lmc-grid-3', ['style' => 'margin-bottom:16px']);
+echo ui::grid($tiles, 'lmc-grid-3 lmc-mb-16');
 
 // Classification table.
-$rows = '';
+$rows = [];
 foreach (aiact::features() as $f) {
-    $rows .= html_writer::tag(
-        'tr',
-        html_writer::tag('td', html_writer::tag('strong', s($f['name']))) .
-        html_writer::tag('td', $f['ai'] ? ui::pill(get_string('aiact_yes', $plugin), 'is-accent')
-            : ui::pill(get_string('aiact_no', $plugin))) .
-        html_writer::tag('td', ui::pill(
+    $rows[] = [
+        'name' => $f['name'],
+        'aihtml' => $f['ai'] ? ui::pill(get_string('aiact_yes', $plugin), 'is-accent') : ui::pill(get_string('aiact_no', $plugin)),
+        'tierhtml' => ui::pill(
             get_string('aiact_tier_' . $f['tier'], $plugin),
             $f['tier'] === 'transparency' ? 'is-warning' : 'is-success'
-        )) .
-        html_writer::tag('td', s($f['why']), ['class' => 'lmc-small lmc-muted'])
-    );
+        ),
+        'why' => $f['why'],
+    ];
 }
-$table = html_writer::div(html_writer::tag(
-    'table',
-    html_writer::tag('thead', html_writer::tag(
-        'tr',
-        html_writer::tag('th', get_string('aiact_col_feature', $plugin)) .
-        html_writer::tag('th', get_string('aiact_col_ai', $plugin)) .
-        html_writer::tag('th', get_string('aiact_col_class', $plugin)) .
-        html_writer::tag('th', get_string('aiact_col_why', $plugin))
-    )) .
-    html_writer::tag('tbody', $rows),
-    ['class' => 'lmc-table']
-), 'lmc-scroll', ['tabindex' => 0, 'role' => 'region',
-    'aria-label' => get_string('aiact_class_title', $plugin)]);
+$table = $OUTPUT->render_from_template('local_lmslabs_coach/aiact_features', ['rows' => $rows]);
 echo ui::card(get_string('aiact_class_title', $plugin), $table, get_string('aiact_class_intro', $plugin));
 
 // Prohibited practices and out-of-scope uses.
@@ -104,11 +90,10 @@ $scope = '';
 foreach (['admission', 'grading', 'progression', 'proctoring', 'employment'] as $k) {
     $scope .= ui::strrow('alert', 'is-warning', 'aiact_scope_' . $k);
 }
-echo html_writer::div(
+echo ui::grid(
     ui::card(get_string('aiact_never_title', $plugin), $never, get_string('aiact_never_intro', $plugin)) .
     ui::card(get_string('aiact_scope_title', $plugin), $scope, get_string('aiact_scope_intro', $plugin)),
-    'lmc-grid',
-    ['style' => 'grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px']
+    'lmc-grid-auto lmc-mt-16'
 );
 
 // Controls built in, with live status.
@@ -117,16 +102,12 @@ foreach (aiact::controls() as $c) {
     $controls .= ui::row($c['ok'] ? 'check' : 'alert', $c['ok'] ? 'is-success' : 'is-warning', $c['title'], $c['detail']);
 }
 $settingsurl = new moodle_url('/admin/settings.php', ['section' => 'local_lmslabs_coach'], 'admin-aiactheading');
-$controls .= html_writer::div(html_writer::link(
-    $settingsurl,
-    get_string('aiact_open_settings', $plugin),
-    ['class' => 'lmc-btn lmc-btn-sm']
-), '', ['style' => 'margin-top:12px']);
-echo html_writer::div(ui::card(
+$controls .= ui::button_link($settingsurl, get_string('aiact_open_settings', $plugin));
+echo ui::block(ui::card(
     get_string('aiact_controls_title', $plugin),
     $controls,
     get_string('aiact_controls_intro', $plugin)
-), '', ['style' => 'margin-top:16px']);
+));
 
 // Deployer duties.
 $duties = '';
@@ -134,16 +115,12 @@ foreach (['literacy', 'inform', 'oversight', 'purpose', 'reports', 'gdpr', 'inci
     $duties .= ui::strrow('target', 'is-accent', 'aiact_duty_' . $k);
 }
 $guideurl = new moodle_url('/local/lmslabs_coach/about.php', [], 'staff');
-$duties .= html_writer::div(html_writer::link(
-    $guideurl,
-    get_string('aiact_open_guide', $plugin),
-    ['class' => 'lmc-btn lmc-btn-sm']
-), '', ['style' => 'margin-top:12px']);
-echo html_writer::div(ui::card(
+$duties .= ui::button_link($guideurl, get_string('aiact_open_guide', $plugin));
+echo ui::block(ui::card(
     get_string('aiact_duties_title', $plugin),
     $duties,
     get_string('aiact_duties_intro', $plugin)
-), '', ['style' => 'margin-top:16px']);
+));
 
 // Roles and timeline.
 $roles = '';
@@ -162,16 +139,12 @@ foreach (['20240801', '20250202', '20250802', '20260802', '20261202', '20271202'
         get_string('aiact_date_' . $d, $plugin)
     );
 }
-echo html_writer::div(
+echo ui::grid(
     ui::card(get_string('aiact_roles_title', $plugin), $roles) .
     ui::card(get_string('aiact_dates_title', $plugin), $dates, get_string('aiact_dates_intro', $plugin)),
-    'lmc-grid',
-    ['style' => 'grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px']
+    'lmc-grid-auto lmc-mt-16'
 );
 
-echo html_writer::tag('p', s(get_string('aiact_footer', $plugin)), [
-    'class' => 'lmc-small lmc-muted',
-    'style' => 'margin:16px 0 0',
-]);
+echo ui::block(s(get_string('aiact_footer', $plugin)), 'lmc-small lmc-muted lmc-mt-16');
 echo ui::end();
 echo $OUTPUT->footer();

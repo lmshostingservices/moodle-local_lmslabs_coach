@@ -1,5 +1,17 @@
 # LMS Labs Completion Coach Changelog
 
+## 0.5.6 - 2026-12-12
+
+Moodle Marketplace review fixes (MMRT-367).
+
+- The About page opens without errors when developer debugging is on, with or without a course (the page context is now set before any text is formatted).
+- Resume points, time on task, streaks and book chapters read are read through Moodle's log manager instead of querying the log table, so they keep working when the standard log store is replaced (for example by the external database store), and are skipped cleanly when no readable store is enabled.
+- The nudge run is much lighter on big sites: courses are handled in batches, and every lookup (completions, grades, visits, open quiz attempts, finished activities, due dates with user and group overrides and extensions, submissions, booked check-ins) is loaded once per batch instead of once per learner or activity. Results are unchanged.
+- Page markup moved into Mustache templates: the shared building blocks (cards, rows, hero, tiles, pills, badges, switches, selects, dropdowns) and every page (About, AI Act, Use your own AI, My coach settings, Reports, Coach log, Question links, Compliance, Setup check, Bring your own AI, Cohort view, Help levels, Learn with AI) plus the AI Act card on the settings page. Inline styles on these pages moved to the stylesheet. The copy button's inline JavaScript is now an AMD module.
+- Reports load users, resolvers and courses once instead of once per row.
+- GitHub Actions run Moodle's plugin checks on every push to the release repository.
+- README: what data leaves the site, to whom, and how to get an LMS Labs account.
+
 ## 0.5.5 (2026-12-07)
 
 - Training Pathways facts and deadlines keep working with Training Pathways 1.1.1 and later, which renamed its database tables. Older Training Pathways versions keep working too. Nothing to do after upgrading.
